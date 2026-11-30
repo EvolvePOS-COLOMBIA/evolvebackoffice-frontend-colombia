@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
-import { Lock, Monitor, Puzzle, Store } from "lucide-react"
+import { Monitor, Puzzle, Store } from "lucide-react"
 
 import { EntityListLayout, StatTile } from "@/components/share"
 import { Badge } from "@/components/ui/badge"
@@ -13,7 +13,7 @@ import { BranchConfigNav } from "@/features/business/branches/components/config/
 import {
   CONFIG_SECTIONS,
   parseConfigSection,
-  sectionsForLicense,
+  sectionsForBranch,
   type ConfigSectionId,
 } from "@/features/business/branches/components/config/config-sections"
 import { DeliverySection } from "@/features/business/branches/components/config/delivery-section"
@@ -24,7 +24,7 @@ import { SectionShell } from "@/features/business/branches/components/config/set
 import { TerminalsSection } from "@/features/business/branches/components/config/terminals-section"
 import { IntegrationPanel } from "@/features/business/branches/components/integration-panel"
 import { useBranchIntegrations } from "@/features/business/branches/hooks/use-branch-integrations"
-import { useBranchModules, useTenantModules } from "@/features/business/branches/hooks/use-branch-modules"
+import { useBranchModules } from "@/features/business/branches/hooks/use-branch-modules"
 import { useBranchRegisters, useBranchTerminalSettings } from "@/features/business/branches/hooks/use-branch-terminals"
 import { getBranchById } from "@/features/business/branches/services/branches.service"
 import { useTranslation } from "@/i18n/use-i18n"
@@ -57,24 +57,38 @@ export function BranchConfigPage() {
     queryFn: () => getBranchById(branchId!),
     enabled: Boolean(branchId),
   })
-  const { data: tenantModules = [], isLoading: tenantModulesLoading } = useTenantModules()
-  const { data: branchModules = [] } = useBranchModules(branchId)
+  const { data: branchModules = [], isLoading: branchModulesLoading } = useBranchModules(branchId)
   const { data: registers = [] } = useBranchRegisters(branchId)
   const { data: terminalSettings } = useBranchTerminalSettings(branchId)
   const { data: integrations = [] } = useBranchIntegrations(branchId)
 
-  // While the license is loading the delivery section is kept, so a deep link does not flash "info".
-  const hasDeliveryLicense =
-    tenantModulesLoading || tenantModules.some((module) => module.moduleCode === "DOMICILIOS" && module.isEnabled)
-  const hasDeliveryModule = branchModules.some((module) => module.moduleCode === "DOMICILIOS" && module.isEnabled)
-
-  const sections = useMemo(() => sectionsForLicense(hasDeliveryLicense), [hasDeliveryLicense])
+  // Sections depend on the modules assigned to the branch. While they load every section is kept,
+  // so a deep link (?tab=delivery) does not flash to "info".
+  const assignedModuleCodes = useMemo(
+    () =>
+      branchModulesLoading
+        ? null
+        : branchModules.flatMap((module) => (module.isEnabled && module.moduleCode ? [module.moduleCode] : [])),
+    [branchModules, branchModulesLoading]
+  )
+  const sections = useMemo(() => sectionsForBranch(assignedModuleCodes), [assignedModuleCodes])
+  const sectionIds = sections.map((section) => section.id)
   const requested = parseConfigSection(searchParams.get("tab"))
-  const active = sections.some((section) => section.id === requested) ? requested : "info"
+  const active = sectionIds.includes(requested) ? requested : "info"
 
-  // Sections opened at least once stay mounted; the others mount when first visited.
+  // Sections opened at least once stay mounted; the others mount when first visited. The ones that
+  // stopped being available (module removed) are dropped, along with their pending-changes flag.
   const [visited, setVisited] = useState<ConfigSectionId[]>([active])
-  if (!visited.includes(active)) setVisited([...visited, active])
+  const nextVisited = visited.filter((id) => sectionIds.includes(id))
+  if (!nextVisited.includes(active)) nextVisited.push(active)
+  if (nextVisited.length !== visited.length || nextVisited.some((id, index) => id !== visited[index])) {
+    setVisited(nextVisited)
+  }
+  if ((Object.keys(dirty) as ConfigSectionId[]).some((id) => dirty[id] && !sectionIds.includes(id))) {
+    setDirty((previous) =>
+      Object.fromEntries(Object.entries(previous).filter(([id]) => sectionIds.includes(id as ConfigSectionId)))
+    )
+  }
 
   const reportDirty = useCallback((id: ConfigSectionId, isDirty: boolean) => {
     setDirty((previous) => (Boolean(previous[id]) === isDirty ? previous : { ...previous, [id]: isDirty }))
@@ -94,7 +108,11 @@ export function BranchConfigPage() {
 
   const integrationActive = (code: IntegrationCode) =>
     integrations.some((integration) => integration.platformCode?.toUpperCase() === code && integration.isActive)
-  const activeIntegrations = INTEGRATION_CODES.filter(integrationActive).length
+  // Only the integrations whose module the branch has (all of them while the modules load).
+  const availableIntegrations = INTEGRATION_CODES.filter((code) =>
+    sections.some((section) => section.requiresModule === code)
+  )
+  const activeIntegrations = availableIntegrations.filter(integrationActive).length
 
   const connectionDot = (code: IntegrationCode) => (
     <span
@@ -106,20 +124,12 @@ export function BranchConfigPage() {
     dirty[id] ? (
       <span aria-label={t("cfg_unsaved")} title={t("cfg_unsaved")} className="size-2 rounded-full bg-amber-400" />
     ) : null
-  const withDirty = (id: ConfigSectionId, node: ReactNode) => (
-    <span className="flex items-center gap-1.5">
-      {unsavedDot(id)}
-      {node}
-    </span>
-  )
 
   const indicators: Partial<Record<ConfigSectionId, ReactNode>> = {
     info: unsavedDot("info"),
     schedule: unsavedDot("schedule"),
     modules: <span className="tabular-nums">{branchModules.length}</span>,
-    delivery: hasDeliveryModule
-      ? unsavedDot("delivery")
-      : withDirty("delivery", <Lock className="size-3.5" aria-label={t("cfg_requires_module")} />),
+    delivery: unsavedDot("delivery"),
     woocommerce: connectionDot("WOOCOMMERCE"),
     cluvi: connectionDot("CLUVI"),
   }
@@ -149,7 +159,6 @@ export function BranchConfigPage() {
           <DeliverySection
             branchId={branchId}
             branch={branch}
-            hasDeliveryModule={hasDeliveryModule}
             onGoToSection={selectSection}
             onDirtyChange={reportDirty}
           />
@@ -219,12 +228,14 @@ export function BranchConfigPage() {
           label={t("cfg_stat_terminals")}
           value={`${registers.length}/${terminalSettings?.maxTerminals ?? "–"}`}
         />
-        <StatTile
-          icon={Store}
-          tone="success"
-          label={t("cfg_stat_integrations")}
-          value={`${activeIntegrations}/${INTEGRATION_CODES.length}`}
-        />
+        {availableIntegrations.length > 0 ? (
+          <StatTile
+            icon={Store}
+            tone="success"
+            label={t("cfg_stat_integrations")}
+            value={`${activeIntegrations}/${availableIntegrations.length}`}
+          />
+        ) : null}
       </div>
     </div>
   )

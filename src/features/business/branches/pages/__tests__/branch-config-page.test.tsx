@@ -8,6 +8,7 @@ import type { Branch } from "../../types"
 import { BranchConfigPage } from "../branch-config-page"
 
 const state = vi.hoisted(() => ({
+  branchModulesLoading: false,
   tenantModules: [] as Array<{ id: string; moduleCode: string; moduleName: string; isEnabled: boolean }>,
   branchModules: [] as Array<{ id: string; tenantModuleId: number; moduleCode: string; isEnabled: boolean }>,
   updateMutate: vi.fn(),
@@ -42,7 +43,10 @@ vi.mock("@/features/business/branches/services/branches.service", () => ({
 }))
 vi.mock("@/features/business/branches/hooks/use-branch-modules", () => ({
   useTenantModules: () => ({ data: state.tenantModules, isLoading: false }),
-  useBranchModules: () => ({ data: state.branchModules, isLoading: false }),
+  useBranchModules: () => ({
+    data: state.branchModulesLoading ? undefined : state.branchModules,
+    isLoading: state.branchModulesLoading,
+  }),
   useModuleUsage: () => ({ data: undefined, isLoading: false, isError: false }),
   useAssignModuleToBranch: () => ({ mutate: vi.fn(), isPending: false }),
   useRemoveModuleFromBranch: () => ({ mutate: vi.fn(), isPending: false }),
@@ -60,7 +64,6 @@ vi.mock("@/features/business/branches/hooks/use-branch-integrations", () => ({
 vi.mock("@/features/business/branches/hooks/use-branch-schedule", () => ({
   useBranchSchedule: () => ({
     data: {
-      supportsPerDay: true,
       days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((dayOfWeek) => ({
         dayOfWeek,
         isOpen: true,
@@ -117,7 +120,11 @@ beforeEach(() => {
     { id: "1", moduleCode: "DOMICILIOS", moduleName: "Domicilios", isEnabled: true },
     { id: "2", moduleCode: "MESAS", moduleName: "Mesas", isEnabled: false },
   ]
-  state.branchModules = [{ id: "bm1", tenantModuleId: 1, moduleCode: "DOMICILIOS", isEnabled: true }]
+  state.branchModulesLoading = false
+  state.branchModules = [
+    { id: "bm1", tenantModuleId: 1, moduleCode: "DOMICILIOS", isEnabled: true },
+    { id: "bm2", tenantModuleId: 2, moduleCode: "CLUVI", isEnabled: true },
+  ]
 })
 
 describe("BranchConfigPage", () => {
@@ -156,11 +163,34 @@ describe("BranchConfigPage", () => {
     expect(heading()).toHaveTextContent("section_terminals")
   })
 
-  it("hides delivery when the license has no DOMICILIOS", async () => {
-    state.tenantModules = [{ id: "2", moduleCode: "MESAS", moduleName: "Mesas", isEnabled: true }]
+  it("hides the sections whose module is not assigned to the branch", async () => {
+    state.branchModules = []
     setup()
     await screen.findByText("Sede Medellín")
-    expect(screen.queryByRole("button", { name: /section_delivery/ })).toBeNull()
+    for (const key of ["section_delivery", "section_woocommerce", "section_cluvi"]) {
+      expect(screen.queryByRole("button", { name: new RegExp(key) })).toBeNull()
+    }
+  })
+
+  it("falls back to info when the deep link points to a section the branch lacks", async () => {
+    state.branchModules = []
+    setup("/business/branches/b1/config?tab=delivery")
+    await screen.findByText("Sede Medellín")
+    expect(heading()).toHaveTextContent("section_info")
+  })
+
+  it("keeps the deep link while the branch modules are loading", async () => {
+    state.branchModulesLoading = true
+    setup("/business/branches/b1/config?tab=delivery")
+    await screen.findByText("Sede Medellín")
+    expect(heading()).toHaveTextContent("section_delivery")
+  })
+
+  it("hides the integrations tile when the branch has no integration module", async () => {
+    state.branchModules = []
+    setup()
+    await screen.findByText("Sede Medellín")
+    expect(screen.queryByText("cfg_stat_integrations")).toBeNull()
   })
 
   it("shows the integration panel for the platform of the section", async () => {
@@ -202,7 +232,7 @@ describe("BranchConfigPage", () => {
     setup()
     expect(await screen.findByText("status_active")).toBeInTheDocument()
     expect(screen.getByText("0/3")).toBeInTheDocument()
-    expect(screen.getByText("1/2")).toBeInTheDocument()
+    expect(screen.getByText("1/1")).toBeInTheDocument()
   })
 
   it("discards the edits", async () => {

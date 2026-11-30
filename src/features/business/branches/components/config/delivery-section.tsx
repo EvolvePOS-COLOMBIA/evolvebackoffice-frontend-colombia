@@ -19,7 +19,6 @@ import { useTranslation } from "@/i18n/use-i18n"
 import { getApiErrorMessage } from "@/utils/api-error"
 import type { Branch } from "../../types"
 import type { ConfigSectionId } from "./config-sections"
-import { ModuleRequiredState } from "./module-required-state"
 import { SaveBar, SectionShell, SettingRow, SettingsGroup } from "./settings-primitives"
 
 const EXAMPLE_ORDER_TOTAL = 50_000
@@ -27,23 +26,15 @@ const EXAMPLE_ORDER_TOTAL = 50_000
 interface DeliverySectionProps {
   branchId: string
   branch: Branch
-  /** True when the branch has the DOMICILIOS module assigned. */
-  hasDeliveryModule: boolean
   onGoToSection: (section: ConfigSectionId) => void
   onDirtyChange?: (id: ConfigSectionId, dirty: boolean) => void
 }
 
 /** Delivery module settings: base for couriers, percentage of the delivery fee and advance model. */
-export function DeliverySection({
-  branchId,
-  branch,
-  hasDeliveryModule,
-  onGoToSection,
-  onDirtyChange,
-}: DeliverySectionProps) {
+export function DeliverySection({ branchId, branch, onGoToSection, onDirtyChange }: DeliverySectionProps) {
   const { t } = useTranslation("business-branches")
   const { formatCurrency } = useLocaleFormat()
-  const { data: settings, isLoading } = useBranchDeliverySettings(hasDeliveryModule ? branchId : null)
+  const { data: settings, isLoading } = useBranchDeliverySettings(branchId)
   const updateSettings = useUpdateBranchDeliverySettings()
 
   const [baseAmount, setBaseAmount] = useState("")
@@ -118,17 +109,7 @@ export function DeliverySection({
         <SaveBar visible={isDirty} isPending={updateSettings.isPending} onSave={handleSave} onDiscard={discard} />
       }
     >
-      {!hasDeliveryModule ? (
-        <ModuleRequiredState
-          icon={Bike}
-          title={t("cfg_module_required_title", { module: t("section_delivery") })}
-          description={t("cfg_delivery_locked_desc")}
-          unlocks={[t("delivery_base_label"), t("delivery_percentage_label"), t("delivery_advance_label")]}
-          hint={t("cfg_module_required_hint")}
-          actionLabel={t("cfg_go_modules")}
-          onAction={() => onGoToSection("modules")}
-        />
-      ) : isLoading ? (
+      {isLoading ? (
         <Skeleton className="h-56 w-full rounded-2xl" />
       ) : (
         <>

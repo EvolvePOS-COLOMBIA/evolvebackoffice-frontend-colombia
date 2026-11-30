@@ -7,9 +7,7 @@ export interface ConfigSectionDef {
   id: ConfigSectionId
   group: ConfigGroupId
   icon: LucideIcon
-  /** Only offered when the tenant license includes this module. */
-  licenseModule?: string
-  /** Usable only once the branch has this module assigned. */
+  /** Offered only while the branch has this module assigned and enabled. */
   requiresModule?: string
 }
 
@@ -23,10 +21,10 @@ export const CONFIG_SECTIONS: ConfigSectionDef[] = [
   { id: "info", group: "general", icon: Info },
   { id: "schedule", group: "general", icon: Clock },
   { id: "modules", group: "operation", icon: Puzzle },
-  { id: "delivery", group: "operation", icon: Bike, licenseModule: "DOMICILIOS", requiresModule: "DOMICILIOS" },
+  { id: "delivery", group: "operation", icon: Bike, requiresModule: "DOMICILIOS" },
   { id: "terminals", group: "operation", icon: Monitor },
-  { id: "woocommerce", group: "integrations", icon: Store },
-  { id: "cluvi", group: "integrations", icon: Truck },
+  { id: "woocommerce", group: "integrations", icon: Store, requiresModule: "WOOCOMMERCE" },
+  { id: "cluvi", group: "integrations", icon: Truck, requiresModule: "CLUVI" },
 ]
 
 /** Deep links from before the redesign. */
@@ -38,6 +36,13 @@ export function parseConfigSection(param: string | null): ConfigSectionId {
   return CONFIG_SECTIONS.some((section) => section.id === param) ? (param as ConfigSectionId) : "info"
 }
 
-export function sectionsForLicense(hasDeliveryLicense: boolean): ConfigSectionDef[] {
-  return CONFIG_SECTIONS.filter((section) => section.licenseModule !== "DOMICILIOS" || hasDeliveryLicense)
+/**
+ * Sections offered for a branch. `assignedModuleCodes` are the enabled modules of the branch;
+ * `null` means they are still loading, so every section is kept (a deep link does not flash to "info").
+ */
+export function sectionsForBranch(assignedModuleCodes: readonly string[] | null): ConfigSectionDef[] {
+  if (assignedModuleCodes === null) return CONFIG_SECTIONS
+  return CONFIG_SECTIONS.filter(
+    (section) => !section.requiresModule || assignedModuleCodes.includes(section.requiresModule)
+  )
 }

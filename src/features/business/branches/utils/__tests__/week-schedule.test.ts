@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  buildLegacyPayload,
-  canSaveLegacy,
   closingWindow,
   dayErrors,
   describeDay,
@@ -25,12 +23,18 @@ const uniform = (opening = "08:00:00", closing = "22:00:00") =>
   week(Array.from({ length: 7 }, () => open(opening, closing)))
 
 describe("parseScheduleResponse", () => {
-  it("orders the days Monday to Sunday when the backend supports per-day hours", () => {
+  it("orders the days Monday to Sunday", () => {
     const shuffled = [...uniform()].reverse()
     const result = parseScheduleResponse({ timeZoneId: "America/Bogota", days: shuffled })
-    expect(result.supportsPerDay).toBe(true)
     expect(result.timeZoneId).toBe("America/Bogota")
     expect(result.days.map((d) => d.dayOfWeek)).toEqual([...WEEK_DAYS])
+  })
+
+  it("returns seven closed days when the response carries no days", () => {
+    const result = parseScheduleResponse({ timeZoneId: null })
+    expect(result.timeZoneId).toBeUndefined()
+    expect(result.days).toHaveLength(7)
+    expect(result.days.every((d) => !d.isOpen)).toBe(true)
   })
 
   it("fills in missing days as closed", () => {
@@ -45,43 +49,6 @@ describe("parseScheduleResponse", () => {
       days: [{ dayOfWeek: "Monday", isOpen: false, openingTime: "08:00:00", closingTime: "20:00:00" }],
     })
     expect(result.days[0]).toMatchObject({ isOpen: false, openingTime: null, closingTime: null })
-  })
-
-  it("expands the legacy shape to seven open days", () => {
-    const result = parseScheduleResponse({ openingTime: "07:00:00", closingTime: "23:00:00" })
-    expect(result.supportsPerDay).toBe(false)
-    expect(result.days).toHaveLength(7)
-    expect(result.days.every((d) => d.isOpen && d.openingTime === "07:00:00" && d.closingTime === "23:00:00")).toBe(
-      true
-    )
-  })
-})
-
-describe("canSaveLegacy / buildLegacyPayload", () => {
-  it("accepts a week with the same hours every day", () => {
-    expect(canSaveLegacy(uniform())).toBe(true)
-    expect(buildLegacyPayload(uniform("09:00:00", "01:00:00"))).toEqual({
-      openingTime: "09:00:00",
-      closingTime: "01:00:00",
-    })
-  })
-
-  it("rejects a closed day", () => {
-    const days = uniform()
-    days[6] = { ...days[6], ...closed }
-    expect(canSaveLegacy(days)).toBe(false)
-  })
-
-  it("rejects different hours", () => {
-    const days = uniform()
-    days[4] = { ...days[4], closingTime: "23:00:00" }
-    expect(canSaveLegacy(days)).toBe(false)
-  })
-
-  it("rejects missing times", () => {
-    const days = uniform()
-    days[0] = { ...days[0], openingTime: null }
-    expect(canSaveLegacy(days)).toBe(false)
   })
 })
 

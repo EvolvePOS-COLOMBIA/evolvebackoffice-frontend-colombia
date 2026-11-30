@@ -22,8 +22,7 @@ export function useUpdateBranchSchedule() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ branchId, days, supportsPerDay }: { branchId: string; days: WeekDay[]; supportsPerDay: boolean }) =>
-      updateBranchSchedule(branchId, days, supportsPerDay),
+    mutationFn: ({ branchId, days }: { branchId: string; days: WeekDay[] }) => updateBranchSchedule(branchId, days),
     onSuccess: (_data, { branchId }) => {
       queryClient.invalidateQueries({ queryKey: branchScheduleKeys.detail(branchId) })
       // The closing window is derived from this schedule.

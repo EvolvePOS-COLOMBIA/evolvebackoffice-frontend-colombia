@@ -428,7 +428,6 @@
   "cfg_window_none_open": "No hay ningún día abierto.",
   "cfg_schedule_errors_one": "{{count}} error · revisa los días marcados",
   "cfg_schedule_errors_other": "{{count}} errores · revisa los días marcados",
-  "cfg_schedule_legacy_notice": "El servidor aún no admite horarios distintos por día. Por ahora solo se puede guardar el mismo horario los siete días.",
   "cfg_schedule_time_zone": "Zona horaria de la sucursal",
   "cfg_day_monday": "Lunes",
   "cfg_day_monday_short": "Lun",
@@ -444,7 +443,6 @@
   "cfg_day_saturday_short": "Sáb",
   "cfg_day_sunday": "Domingo",
   "cfg_day_sunday_short": "Dom",
-  "cfg_schedule_legacy_short": "Solo se puede guardar el mismo horario los siete días.",
   "cfg_day_state_open": "Abierto",
   "cfg_day_state_closed": "Cerrado"
 }

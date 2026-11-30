@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { useNavigate } from "react-router-dom"
-import { CalendarDays, Clock, Globe, Lock, TriangleAlert, Zap } from "lucide-react"
+import { CalendarDays, Clock, Globe, Lock, Zap } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { useBranchSchedule, useUpdateBranchSchedule } from "@/features/business/branches/hooks/use-branch-schedule"
+import { DEFAULT_TIME_ZONE } from "@/features/business/branches/utils/time-zones"
 import {
-  canSaveLegacy,
   closingWindow,
   dayErrors,
   describeDay,
@@ -45,13 +45,11 @@ const sameWeek = (a: WeekDay[], b: WeekDay[]) => JSON.stringify(a) === JSON.stri
 
 interface ScheduleSectionProps {
   branchId: string
-  /** Fallback while the schedule response carries no time zone. */
-  timeZoneId?: string
   onDirtyChange?: (id: ConfigSectionId, dirty: boolean) => void
 }
 
 /** Weekly schedule: one opening/closing per day. It defines the window of the orders closing. */
-export function ScheduleSection({ branchId, timeZoneId, onDirtyChange }: ScheduleSectionProps) {
+export function ScheduleSection({ branchId, onDirtyChange }: ScheduleSectionProps) {
   const { t } = useTranslation("business-branches")
   const navigate = useNavigate()
   const { formatDate, formatDateTime } = useLocaleFormat()
@@ -64,14 +62,12 @@ export function ScheduleSection({ branchId, timeZoneId, onDirtyChange }: Schedul
   const [selected, setSelected] = useState(todayIndex)
 
   const days = useMemo(() => draft ?? schedule?.days ?? [], [draft, schedule])
-  const supportsPerDay = schedule?.supportsPerDay ?? true
   const errors = useMemo(() => dayErrors(days), [days])
   const weekIssue = days.length ? weekError(days) : null
   const errorCount = errors.filter(Boolean).length + (weekIssue ? 1 : 0)
   const isDirty = Boolean(schedule && draft && !sameWeek(draft, schedule.days))
-  const legacyBlocked = Boolean(schedule) && !supportsPerDay && !canSaveLegacy(days)
   const openCount = days.filter((day) => day.isOpen).length
-  const zone = schedule?.timeZoneId ?? timeZoneId
+  const zone = schedule?.timeZoneId ?? DEFAULT_TIME_ZONE
 
   useEffect(() => {
     onDirtyChange?.("schedule", isDirty)
@@ -116,9 +112,9 @@ export function ScheduleSection({ branchId, timeZoneId, onDirtyChange }: Schedul
   }
 
   const handleSave = () => {
-    if (!isDirty || errorCount > 0 || legacyBlocked) return
+    if (!isDirty || errorCount > 0) return
     updateSchedule.mutate(
-      { branchId, days, supportsPerDay },
+      { branchId, days },
       {
         onSuccess: () => {
           setDraft(null)
@@ -147,9 +143,7 @@ export function ScheduleSection({ branchId, timeZoneId, onDirtyChange }: Schedul
     ? t(weekIssue)
     : errorCount > 0
       ? t("cfg_schedule_errors", { count: errorCount })
-      : legacyBlocked
-        ? t("cfg_schedule_legacy_short")
-        : undefined
+      : undefined
 
   return (
     <SectionShell
@@ -172,7 +166,7 @@ export function ScheduleSection({ branchId, timeZoneId, onDirtyChange }: Schedul
         <SaveBar
           visible={isDirty}
           isPending={updateSchedule.isPending}
-          saveDisabled={errorCount > 0 || legacyBlocked}
+          saveDisabled={errorCount > 0}
           message={barMessage}
           messageTone={errorCount > 0 ? "error" : "default"}
           onSave={handleSave}
@@ -407,16 +401,6 @@ export function ScheduleSection({ branchId, timeZoneId, onDirtyChange }: Schedul
               ) : null}
             </SettingsGroup>
           </div>
-
-          {legacyBlocked ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm"
-            >
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />
-              <span>{t("cfg_schedule_legacy_notice")}</span>
-            </div>
-          ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm">
             <span>

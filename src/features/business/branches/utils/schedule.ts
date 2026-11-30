@@ -49,24 +49,15 @@ export interface WeekDay {
   closingTime: string | null
 }
 
-/** Schedule as the UI sees it, regardless of which backend contract answered. */
+/** Schedule as the UI sees it. */
 export interface WeekSchedule {
   timeZoneId?: string
   days: WeekDay[]
-  /** False while the backend only knows a single opening/closing pair for the whole week. */
-  supportsPerDay: boolean
-}
-
-export interface LegacySchedulePayload {
-  openingTime: string
-  closingTime: string
 }
 
 export interface ScheduleResponse {
   timeZoneId?: string | null
   days?: Array<Partial<WeekDay>> | null
-  openingTime?: string | null
-  closingTime?: string | null
 }
 
 export type ScheduleErrorKey =
@@ -85,41 +76,13 @@ function normalizeDay(day: Partial<WeekDay> | undefined, dayOfWeek: DayOfWeek): 
   }
 }
 
-/** Accepts the per-day contract or the legacy single pair, and always returns the seven days Monday..Sunday. */
+/** Response of the schedule endpoint; always returns the seven days Monday..Sunday. */
 export function parseScheduleResponse(raw: ScheduleResponse): WeekSchedule {
-  const timeZoneId = raw.timeZoneId ?? undefined
-  if (Array.isArray(raw.days)) {
-    const byDay = new Map(raw.days.map((day) => [day.dayOfWeek, day]))
-    return {
-      timeZoneId,
-      supportsPerDay: true,
-      days: WEEK_DAYS.map((dayOfWeek) => normalizeDay(byDay.get(dayOfWeek), dayOfWeek)),
-    }
-  }
+  const byDay = new Map((raw.days ?? []).map((day) => [day.dayOfWeek, day]))
   return {
-    timeZoneId,
-    supportsPerDay: false,
-    days: WEEK_DAYS.map((dayOfWeek) => ({
-      dayOfWeek,
-      isOpen: true,
-      openingTime: raw.openingTime ?? null,
-      closingTime: raw.closingTime ?? null,
-    })),
+    timeZoneId: raw.timeZoneId ?? undefined,
+    days: WEEK_DAYS.map((dayOfWeek) => normalizeDay(byDay.get(dayOfWeek), dayOfWeek)),
   }
-}
-
-/** The legacy backend can only store one pair: every day open with exactly the same hours. */
-export function canSaveLegacy(days: WeekDay[]): boolean {
-  const [first] = days
-  if (!first?.openingTime || !first.closingTime) return false
-  return days.every(
-    (day) => day.isOpen && day.openingTime === first.openingTime && day.closingTime === first.closingTime
-  )
-}
-
-/** Body for the legacy PUT. Call it only when `canSaveLegacy(days)` is true. */
-export function buildLegacyPayload(days: WeekDay[]): LegacySchedulePayload {
-  return { openingTime: days[0]?.openingTime ?? "", closingTime: days[0]?.closingTime ?? "" }
 }
 
 /** Length and overnight flag of an open day; null while the day is closed or its times are not usable. */

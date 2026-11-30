@@ -21,6 +21,12 @@ export const DAY_INDEX: Record<string, number> = {
 /** Canonical label per day of the week, Sunday first (the dashboard week runs Sunday–Saturday). */
 const WEEK_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
+/** Hour labels as the API sends them: "12 AM", "1 AM" ... "12 PM" ... "11 PM". */
+const HOUR_LABELS = Array.from(
+  { length: 24 },
+  (_, hour) => `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "AM" : "PM"}`
+)
+
 const empty = (label: string): SalesByPeriodPoint => ({ label, sales: 0, transactions: 0 })
 
 /**
@@ -30,7 +36,7 @@ const empty = (label: string): SalesByPeriodPoint => ({ label, sales: 0, transac
  *
  * - week: the 7 days, Sunday first.
  * - month: every day from the 1st to today (or to the last day the API sent, if later).
- * - day: untouched; the API already returns the 24 hours.
+ * - day: untouched; the API already returns the 24 hours (if it sends none, the 24 hours at zero).
  *
  * If any label is not recognized the series is returned as it came, so no data is ever dropped.
  */
@@ -59,6 +65,8 @@ export function fillSalesBuckets(
     const lastDay = Math.max(now.getDate(), ...byDay.keys())
     return Array.from({ length: lastDay }, (_, index) => byDay.get(index + 1) ?? empty(String(index + 1)))
   }
+
+  if (period === "day" && points.length === 0) return HOUR_LABELS.map(empty)
 
   return points
 }

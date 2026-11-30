@@ -1,12 +1,16 @@
 import { Bar, BarChart, Cell, XAxis, YAxis, CartesianGrid } from "recharts"
-import { Printer, Save } from "lucide-react"
+import { BarChart3, Printer, Save } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { useTranslation } from "@/i18n/use-i18n"
 import { useLocaleFormat } from "@/hooks/use-locale-format"
 import type { DepartmentSale } from "../mock/dashboard-data"
 import {
+  CHART_HEIGHT_CLASS,
+  EMPTY_AXIS_MAX,
   CHART_PRIMARY,
   CHART_PRIMARY_LIGHT,
   CHART_PRIMARY_DARK,
@@ -14,10 +18,13 @@ import {
   CHART_SECONDARY_LIGHT,
   CHART_SECONDARY_DARK,
 } from "../constants"
+import { buildGhostDepartments, isEmptySeries } from "../utils/empty-data"
+import { NoDataState } from "./no-data-state"
 
 interface DepartmentSalesChartProps {
   data: DepartmentSale[]
   dateRange: string
+  isLoading?: boolean
   onPrint?: () => void
   onSave?: () => void
 }
@@ -36,16 +43,22 @@ const BAR_PALETTE = [
   CHART_SECONDARY_LIGHT,
 ]
 
-export function DepartmentSalesChart({ data, dateRange, onPrint, onSave }: DepartmentSalesChartProps) {
+export function DepartmentSalesChart({ data, dateRange, isLoading, onPrint, onSave }: DepartmentSalesChartProps) {
   const { t } = useTranslation("business-dashboard")
   const { formatCurrency } = useLocaleFormat()
+  // Empty is only decided once the data has arrived, so the loading skeleton never flickers into it.
+  const isEmpty = !isLoading && isEmptySeries(data, ["sales"])
+  const chartData = isEmpty ? buildGhostDepartments(EMPTY_AXIS_MAX) : data
 
   return (
-    <Card className="transition-all duration-300 hover:shadow-md">
+    <Card aria-busy={isLoading || undefined} className="transition-all duration-300 hover:shadow-md">
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between">
           <div>
-            <CardTitle className="text-lg font-semibold">{t("department_sales")}</CardTitle>
+            <div className="flex items-center gap-2">
+              <CardTitle className="text-lg font-semibold">{t("department_sales")}</CardTitle>
+              {isEmpty ? <Badge>{t("no_data")}</Badge> : null}
+            </div>
             <CardDescription>{dateRange}</CardDescription>
           </div>
           <div className="flex gap-3">
@@ -59,39 +72,64 @@ export function DepartmentSalesChart({ data, dateRange, onPrint, onSave }: Depar
         </div>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="h-75 w-full">
-          <BarChart data={data} margin={{ top: 10, right: -19, left: -10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-            <XAxis dataKey="department" tickLine={false} axisLine={false} tickMargin={8} fontSize={11} />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              tickMargin={4}
-              fontSize={10}
-              tickFormatter={(value: number) => {
-                if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`
-                if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}k`
-                return `$${value}`
-              }}
-            />
-            <ChartTooltip
-              active
-              content={<ChartTooltipContent formatter={(value) => formatCurrency(Number(value))} />}
-            />
-            <Bar
-              dataKey="sales"
-              radius={[4, 4, 0, 0]}
-              barSize={40}
-              isAnimationActive={true}
-              animationDuration={800}
-              animationEasing="ease-out"
-            >
-              {data.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.fill || BAR_PALETTE[index % BAR_PALETTE.length]} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ChartContainer>
+        {isLoading ? (
+          <div role="status">
+            <span className="sr-only">{t("loading")}</span>
+            <Skeleton className={`${CHART_HEIGHT_CLASS} w-full`} />
+          </div>
+        ) : (
+          <div className="relative">
+            <ChartContainer config={chartConfig} className={`${CHART_HEIGHT_CLASS} w-full`}>
+              <BarChart data={chartData} margin={{ top: 10, right: -19, left: -10, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                <XAxis
+                  dataKey="department"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  fontSize={11}
+                  tick={isEmpty ? false : undefined}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={4}
+                  fontSize={10}
+                  domain={isEmpty ? [0, EMPTY_AXIS_MAX] : undefined}
+                  tickFormatter={(value: number) => {
+                    if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`
+                    if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}k`
+                    return `$${value}`
+                  }}
+                />
+                {isEmpty ? null : (
+                  <ChartTooltip
+                    active
+                    content={<ChartTooltipContent formatter={(value) => formatCurrency(Number(value))} />}
+                  />
+                )}
+                <Bar
+                  dataKey="sales"
+                  radius={[4, 4, 0, 0]}
+                  barSize={40}
+                  isAnimationActive={true}
+                  animationDuration={800}
+                  animationEasing="ease-out"
+                >
+                  {chartData.map((entry, index) => (
+                    <Cell
+                      key={`cell-${index}`}
+                      fill={isEmpty ? "var(--muted)" : entry.fill || BAR_PALETTE[index % BAR_PALETTE.length]}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ChartContainer>
+            {isEmpty ? (
+              <NoDataState icon={BarChart3} title={t("department_empty")} description={t("department_empty_hint")} />
+            ) : null}
+          </div>
+        )}
       </CardContent>
     </Card>
   )

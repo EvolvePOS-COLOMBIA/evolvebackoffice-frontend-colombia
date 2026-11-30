@@ -89,9 +89,29 @@ describe("ActiveOrdersCard", () => {
     expect(bar).toHaveAttribute("title", "order_progress: 50%")
   })
 
-  it("shows an empty state when there are no orders", () => {
+  it("shows the no-data state, the tag and a 'create order' action when there are no orders", () => {
     setup([])
-    expect(screen.getByText("no_active_orders")).toBeInTheDocument()
+    expect(screen.getByRole("status")).toHaveTextContent("no_active_orders")
+    expect(screen.getByText("no_data")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "create_order" }))
+    expect(screen.getByTestId("where")).toHaveTextContent("/business/orders")
+  })
+
+  it("keeps the header counters in the empty state", () => {
+    setup([])
+    expect(screen.getByText("0 order_active")).toBeInTheDocument()
+    expect(screen.getByText("0 order_done")).toBeInTheDocument()
+  })
+
+  it("never shows the empty state while loading", () => {
+    render(
+      <MemoryRouter>
+        <ActiveOrdersCard orders={[]} isLoading />
+      </MemoryRouter>
+    )
+    expect(screen.queryByText("no_data")).toBeNull()
+    expect(screen.queryByText("no_active_orders")).toBeNull()
+    expect(screen.getByRole("status")).toHaveTextContent("loading")
   })
 
   it("formats the total with the app currency instead of a raw toFixed", () => {

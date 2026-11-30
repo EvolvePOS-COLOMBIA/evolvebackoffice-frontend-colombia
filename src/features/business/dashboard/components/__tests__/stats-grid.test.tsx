@@ -50,4 +50,24 @@ describe("StatsGrid", () => {
     zeros.forEach((zero) => expect(zero).toHaveClass("text-muted-foreground"))
     expect(screen.getByText("42")).toHaveClass("text-foreground")
   })
+
+  // EC-178: el Dashboard reserva una columna lateral, así que las columnas deben depender del ancho
+  // del propio bloque (container queries) y no del de la ventana (sm:/lg:), que cortaba montos y etiquetas.
+  it("lays out its two rows by container width, not by viewport width", () => {
+    const { container } = render(<StatsGrid stats={stats} />)
+    const root = container.firstElementChild as HTMLElement
+    expect(root).toHaveClass("@container")
+    const [primary, secondary] = Array.from(root.querySelectorAll(":scope > div.grid"))
+    expect(primary).toHaveClass("grid-cols-1", "@lg:grid-cols-2", "@3xl:grid-cols-4")
+    expect(secondary).toHaveClass("grid-cols-2", "@lg:grid-cols-3", "@4xl:grid-cols-6")
+    for (const grid of [primary, secondary]) {
+      expect(grid.className).not.toMatch(/(^|\s)(sm|md|lg|xl):grid-cols/)
+    }
+  })
+
+  it("reserves two label lines so the values of a row stay aligned", () => {
+    render(<StatsGrid stats={stats} />)
+    const label = screen.getByText("customers")
+    expect(label).toHaveClass("min-h-[2.5em]")
+  })
 })

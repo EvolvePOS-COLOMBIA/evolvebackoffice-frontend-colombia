@@ -81,6 +81,27 @@ export async function getBranchesCount(): Promise<number> {
   return page.totalCount
 }
 
+const STATUS_COUNT_PAGE_SIZE = 100
+
+/**
+ * Totales reales de activas/inactivas. `GET /api/Branches` no tiene filtro por estado, así que se
+ * recorre el listado completo (páginas de 100); el número de sucursales por negocio es pequeño.
+ */
+export async function getBranchStatusCounts(): Promise<{ active: number; inactive: number }> {
+  let active = 0
+  let inactive = 0
+  let totalPages = 1
+  for (let page = 1; page <= totalPages; page++) {
+    const result = await getBranches(page, STATUS_COUNT_PAGE_SIZE)
+    for (const branch of result.data) {
+      if (branch.isActive) active++
+      else inactive++
+    }
+    totalPages = result.totalPages
+  }
+  return { active, inactive }
+}
+
 export async function getBranchById(id: string): Promise<Branch> {
   const { data } = await api.get<BranchResponseDto>(`/api/Branches/${id}`)
   return mapBranchResponseToBranch(data)

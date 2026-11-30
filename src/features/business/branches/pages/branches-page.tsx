@@ -21,6 +21,7 @@ import { buildBranchColumns, type BranchPendingAction } from "@/features/busines
 import {
   useActivateBranch,
   useBranches,
+  useBranchStatusCounts,
   useCreateBranch,
   useDeactivateBranch,
 } from "@/features/business/branches/hooks/use-branches"
@@ -46,6 +47,7 @@ export function BranchesPage() {
     [deferredSearch]
   )
   const { data: pagedData, isLoading, isError, refetch } = useBranches(page, PAGE_SIZE, listOptions)
+  const { data: statusCounts } = useBranchStatusCounts()
   const { data: users = [], isLoading: isUsersLoading } = useUsers()
   const createMutation = useCreateBranch()
   const deactivateMutation = useDeactivateBranch()
@@ -54,8 +56,6 @@ export function BranchesPage() {
   const branches = pagedData?.data ?? []
   const totalCount = pagedData?.totalCount ?? 0
   const totalPages = pagedData?.totalPages ?? 1
-  const activeOnPage = branches.filter((branch) => branch.isActive).length
-  const inactiveOnPage = branches.length - activeOnPage
   const isMutating = createMutation.isPending || deactivateMutation.isPending || activateMutation.isPending
 
   const handleCreate = (values: BranchFormValues) => {
@@ -116,8 +116,8 @@ export function BranchesPage() {
         description={t("page_desc")}
         stats={[
           { icon: Building2, tone: "info", label: t("total_branches"), value: totalCount },
-          { icon: CheckCircle2, tone: "success", label: t("active_on_page"), value: activeOnPage },
-          { icon: XCircle, tone: "warning", label: t("inactive_on_page"), value: inactiveOnPage },
+          { icon: CheckCircle2, tone: "success", label: t("stat_active"), value: statusCounts?.active ?? "–" },
+          { icon: XCircle, tone: "warning", label: t("stat_inactive"), value: statusCounts?.inactive ?? "–" },
         ]}
         toolbar={{
           search: { value: search, onChange: setSearch, placeholder: t("search_placeholder") },

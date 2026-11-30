@@ -58,6 +58,8 @@
   "navigation": "Navegación",
   "light": "Claro",
   "dark": "Oscuro",
+  "theme_switch_to_light": "Cambiar a tema claro",
+  "theme_switch_to_dark": "Cambiar a tema oscuro",
   "select_business": "Seleccionar negocio",
   "version": "Versión",
   "delete_confirmation": "Esta acción no se puede deshacer. Vas a eliminar",

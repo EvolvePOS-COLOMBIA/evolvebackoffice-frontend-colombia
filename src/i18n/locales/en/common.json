@@ -58,6 +58,8 @@
   "navigation": "Navigation",
   "light": "Light",
   "dark": "Dark",
+  "theme_switch_to_light": "Switch to light theme",
+  "theme_switch_to_dark": "Switch to dark theme",
   "select_business": "Select business",
   "version": "Version",
   "delete_confirmation": "This action cannot be undone. You are about to remove",

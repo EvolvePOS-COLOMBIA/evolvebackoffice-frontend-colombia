@@ -250,13 +250,17 @@ export function LoginForm() {
               </TabsContent>
             </Tabs>
 
-            <Card className="rounded-3xl border-primary/20 bg-primary/8 shadow-none">
-              <CardContent className="space-y-3 px-4 py-4 text-sm leading-6 text-muted-foreground">
-                <p>
-                  {t("press")} <kbd className="rounded-md border px-1.5 py-0.5 text-xs">d</kbd> {t("toggle_theme_hint")}
-                </p>
-              </CardContent>
-            </Card>
+            {/* El atajo «d» solo existe en desarrollo (EC-209): en producción no se anuncia. */}
+            {import.meta.env.DEV ? (
+              <Card className="rounded-3xl border-primary/20 bg-primary/8 shadow-none">
+                <CardContent className="space-y-3 px-4 py-4 text-sm leading-6 text-muted-foreground">
+                  <p>
+                    {t("press")} <kbd className="rounded-md border px-1.5 py-0.5 text-xs">d</kbd>{" "}
+                    {t("toggle_theme_hint")}
+                  </p>
+                </CardContent>
+              </Card>
+            ) : null}
 
             {defaultRoute !== "/login" ? (
               <p className="text-center text-sm text-muted-foreground">{t("authenticated_redirect")}</p>

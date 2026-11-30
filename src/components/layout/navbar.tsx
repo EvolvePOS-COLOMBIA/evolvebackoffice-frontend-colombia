@@ -77,15 +77,17 @@ export function Navbar({ isCollapsed, onToggleCollapse }: NavbarProps) {
             </SelectContent>
           </Select>
 
+          {/* Muestra el tema ACTUAL (icono y texto); el tooltip dice a cuál cambia el clic (EC-211). */}
           <Button
             variant="outline"
             className="justify-start bg-background/55"
+            title={resolvedTheme === "dark" ? t("theme_switch_to_light") : t("theme_switch_to_dark")}
             onClick={() => {
               setTheme(resolvedTheme === "dark" ? "light" : "dark")
             }}
           >
-            {resolvedTheme === "dark" ? <SunMedium className="size-4" /> : <MoonStar className="size-4" />}
-            {resolvedTheme === "dark" ? t("light") : t("dark")}
+            {resolvedTheme === "dark" ? <MoonStar className="size-4" /> : <SunMedium className="size-4" />}
+            {resolvedTheme === "dark" ? t("dark") : t("light")}
           </Button>
         </div>
       </div>

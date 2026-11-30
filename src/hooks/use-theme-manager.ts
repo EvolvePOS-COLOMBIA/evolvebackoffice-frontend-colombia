@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { useAppStore } from "@/store/app-store"
+import { isThemeShortcut } from "./theme-shortcut"
 
 export function useThemeManager() {
   const theme = useAppStore((state) => state.theme)
@@ -16,19 +17,15 @@ export function useThemeManager() {
     root.classList.add(resolvedTheme)
   }, [theme])
 
-  // Activa el atajo de teclado con la tecla 'd'
+  // Atajo de teclado con la tecla 'd'. Solo en desarrollo: en producción no se registra (EC-209).
   useEffect(() => {
+    if (!import.meta.env.DEV) return
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") {
-        return
-      }
+      if (!isThemeShortcut(event)) return
 
-      if (event.key.toLowerCase() === "d") {
-        const root = window.document.documentElement
-        const isCurrentlyDark = root.classList.contains("dark")
-
-        setTheme(isCurrentlyDark ? "light" : "dark")
-      }
+      const isCurrentlyDark = window.document.documentElement.classList.contains("dark")
+      setTheme(isCurrentlyDark ? "light" : "dark")
     }
 
     window.addEventListener("keydown", handleKeyDown)

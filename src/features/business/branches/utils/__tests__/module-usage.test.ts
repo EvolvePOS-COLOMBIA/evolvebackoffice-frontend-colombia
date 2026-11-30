@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import type { BranchModuleResponseDto, ModuleUsage, TenantModuleResponseDto } from "../../types/modules"
-import { computeModuleUsage, licenseState, moduleUsageKey, usageFromTenantModules } from "../module-usage"
+import type { ModuleUsage, TenantModuleResponseDto } from "../../types/modules"
+import { licenseState, moduleUsageKey, usageFromTenantModules } from "../module-usage"
 
 function tm(code: string, overrides: Partial<TenantModuleResponseDto> = {}): TenantModuleResponseDto {
   return {
@@ -17,60 +17,10 @@ function tm(code: string, overrides: Partial<TenantModuleResponseDto> = {}): Ten
   }
 }
 
-function bm(code: string, branch: string, overrides: Partial<BranchModuleResponseDto> = {}): BranchModuleResponseDto {
-  return {
-    id: `bm-${code}-${branch}`,
-    branchPublicId: branch,
-    branchName: `Sede ${branch}`,
-    tenantModuleId: 1,
-    tenantModulePublicId: `tm-${code}`,
-    moduleCode: code,
-    moduleName: code,
-    isEnabled: true,
-    createdAt: "2026-11-19T00:00:00Z",
-    ...overrides,
-  }
-}
-
 describe("moduleUsageKey", () => {
   it("prefers the public id and falls back to the code", () => {
     expect(moduleUsageKey({ id: "abc", moduleCode: "MESAS" })).toBe("abc")
     expect(moduleUsageKey({ id: "", moduleCode: "MESAS" })).toBe("MESAS")
-  })
-})
-
-describe("computeModuleUsage", () => {
-  it("counts only enabled assignments, by branch", () => {
-    const usage = computeModuleUsage([tm("MESAS")], {
-      a: [bm("MESAS", "a")],
-      b: [bm("MESAS", "b", { isEnabled: false })],
-      c: [bm("MESAS", "c")],
-    })
-    expect(usage["tm-MESAS"].quantity).toBe(3)
-    expect(usage["tm-MESAS"].used).toBe(2)
-    expect(usage["tm-MESAS"].assignedBranches).toEqual([
-      { branchPublicId: "a", branchName: "Sede a" },
-      { branchPublicId: "c", branchName: "Sede c" },
-    ])
-  })
-
-  it("matches by code when the assignment has no tenantModulePublicId", () => {
-    const usage = computeModuleUsage([tm("MESAS")], {
-      a: [bm("MESAS", "a", { tenantModulePublicId: undefined })],
-    })
-    expect(usage["tm-MESAS"].used).toBe(1)
-  })
-
-  it("ignores global modules and does not double count a branch", () => {
-    const usage = computeModuleUsage([tm("IA", { isBranchScoped: false }), tm("MESAS")], {
-      a: [bm("IA", "a"), bm("MESAS", "a"), bm("MESAS", "a")],
-    })
-    expect(usage["tm-IA"]).toBeUndefined()
-    expect(usage["tm-MESAS"].used).toBe(1)
-  })
-
-  it("returns zero usage for modules nobody has", () => {
-    expect(computeModuleUsage([tm("MESAS")], {})["tm-MESAS"].used).toBe(0)
   })
 })
 
@@ -79,24 +29,24 @@ describe("usageFromTenantModules", () => {
     const usage = usageFromTenantModules([
       tm("MESAS", { assignedBranches: [{ branchPublicId: "a", branchName: "Norte" }] }),
     ])
-    expect(usage?.["tm-MESAS"].used).toBe(1)
-    expect(usage?.["tm-MESAS"].assignedBranches).toEqual([{ branchPublicId: "a", branchName: "Norte" }])
+    expect(usage["tm-MESAS"].used).toBe(1)
+    expect(usage["tm-MESAS"].assignedBranches).toEqual([{ branchPublicId: "a", branchName: "Norte" }])
   })
 
   it("uses assignedCount when only the count is sent", () => {
     const usage = usageFromTenantModules([tm("MESAS", { assignedCount: 2 })])
-    expect(usage?.["tm-MESAS"].used).toBe(2)
-    expect(usage?.["tm-MESAS"].assignedBranches).toEqual([])
+    expect(usage["tm-MESAS"].used).toBe(2)
+    expect(usage["tm-MESAS"].assignedBranches).toEqual([])
   })
 
-  it("returns null when a branch-scoped module lacks the field", () => {
-    expect(usageFromTenantModules([tm("MESAS")])).toBeNull()
-    expect(usageFromTenantModules([tm("MESAS", { assignedCount: 1 }), tm("PRODUCCION")])).toBeNull()
+  it("counts zero usage when a branch-scoped module carries neither field", () => {
+    const usage = usageFromTenantModules([tm("MESAS")])
+    expect(usage["tm-MESAS"]).toEqual({ quantity: 3, used: 0, assignedBranches: [] })
   })
 
   it("ignores global modules when deciding", () => {
     const usage = usageFromTenantModules([tm("IA", { isBranchScoped: false }), tm("MESAS", { assignedCount: 0 })])
-    expect(usage).not.toBeNull()
+    expect(Object.keys(usage)).toEqual(["tm-MESAS"])
   })
 })
 

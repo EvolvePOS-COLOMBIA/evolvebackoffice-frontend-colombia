@@ -1,13 +1,6 @@
 import { isBranchScopedModule } from "@/utils/module-scope"
 
-import type {
-  BranchModuleResponseDto,
-  LicenseState,
-  ModuleUsage,
-  ModuleUsageBranch,
-  ModuleUsageMap,
-  TenantModuleResponseDto,
-} from "../types/modules"
+import type { LicenseState, ModuleUsage, ModuleUsageMap, TenantModuleResponseDto } from "../types/modules"
 
 /** Clave del uso de un módulo: public id del tenant module; si falta, el código. */
 export function moduleUsageKey(module: { id?: string | null; moduleCode?: string | null }): string {
@@ -19,58 +12,18 @@ function consumesLicense(module: TenantModuleResponseDto): boolean {
 }
 
 /**
- * Cruza las asignaciones de todas las sucursales con los módulos del tenant.
- * Solo cuentan los módulos por sucursal y las asignaciones habilitadas; una
- * sucursal consume como máximo una licencia por módulo.
+ * Uso leído de /api/tenant-modules (`assignedBranches` con nombres o `assignedCount`).
+ * Un módulo por sucursal sin ninguno de los dos campos cuenta como sin uso.
  */
-export function computeModuleUsage(
-  tenantModules: TenantModuleResponseDto[],
-  branchModulesByBranch: Record<string, BranchModuleResponseDto[]>
-): ModuleUsageMap {
+export function usageFromTenantModules(tenantModules: TenantModuleResponseDto[]): ModuleUsageMap {
   const result: ModuleUsageMap = {}
   for (const module of tenantModules.filter(consumesLicense)) {
-    const branches = new Map<string, ModuleUsageBranch>()
-    for (const [branchId, assignments] of Object.entries(branchModulesByBranch)) {
-      const hasIt = assignments.some(
-        (bm) =>
-          bm.isEnabled &&
-          (bm.tenantModulePublicId ? bm.tenantModulePublicId === module.id : bm.moduleCode === module.moduleCode)
-      )
-      if (!hasIt) continue
-      const assignment = assignments.find((bm) => bm.branchName)
-      branches.set(branchId, { branchPublicId: branchId, branchName: assignment?.branchName ?? "" })
-    }
-    const assignedBranches = [...branches.values()]
-    result[moduleUsageKey(module)] = {
-      quantity: module.quantity,
-      used: assignedBranches.length,
-      assignedBranches,
-    }
-  }
-  return result
-}
-
-/**
- * Uso leído directo de /api/tenant-modules cuando el backend ya lo envía
- * (`assignedBranches` o `assignedCount`). Devuelve null si algún módulo por
- * sucursal no lo trae: en ese caso hay que calcularlo.
- */
-export function usageFromTenantModules(tenantModules: TenantModuleResponseDto[]): ModuleUsageMap | null {
-  const result: ModuleUsageMap = {}
-  for (const module of tenantModules.filter(consumesLicense)) {
-    let usage: ModuleUsage
-    if (Array.isArray(module.assignedBranches)) {
-      const assignedBranches = module.assignedBranches.map((branch) => ({
-        branchPublicId: branch.branchPublicId ?? branch.id ?? "",
-        branchName: branch.branchName ?? branch.name ?? "",
-      }))
-      usage = { quantity: module.quantity, used: assignedBranches.length, assignedBranches }
-    } else if (typeof module.assignedCount === "number") {
-      usage = { quantity: module.quantity, used: module.assignedCount, assignedBranches: [] }
-    } else {
-      return null
-    }
-    result[moduleUsageKey(module)] = usage
+    const assignedBranches = (module.assignedBranches ?? []).map((branch) => ({
+      branchPublicId: branch.branchPublicId ?? branch.id ?? "",
+      branchName: branch.branchName ?? branch.name ?? "",
+    }))
+    const used = module.assignedBranches ? assignedBranches.length : (module.assignedCount ?? 0)
+    result[moduleUsageKey(module)] = { quantity: module.quantity, used, assignedBranches }
   }
   return result
 }

@@ -21,55 +21,31 @@ const tenantModule = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-const branchModule = (branch: string, isEnabled = true) => ({
-  id: `bm-${branch}`,
-  branchPublicId: branch,
-  branchName: `Sede ${branch}`,
-  tenantModuleId: 1,
-  tenantModulePublicId: "tm-1",
-  moduleCode: "MESAS",
-  moduleName: "Mesas",
-  isEnabled,
-  createdAt: "2026-11-19T00:00:00Z",
-})
-
 describe("getModuleUsage", () => {
   beforeEach(() => get.mockReset())
 
-  it("uses the backend field without touching branches when present", async () => {
-    get.mockResolvedValueOnce({ data: [tenantModule({ assignedCount: 1 })] })
-
-    const usage = await getModuleUsage()
-
-    expect(usage["tm-1"].used).toBe(1)
-    expect(get).toHaveBeenCalledTimes(1)
-  })
-
-  it("computes usage from every branch when the backend lacks the field", async () => {
-    get.mockImplementation(async (url: unknown) => {
-      if (url === "/api/tenant-modules") return { data: [tenantModule()] }
-      if (url === "/api/Branches") {
-        return {
-          data: {
-            data: [
-              { id: "a", name: "Sede a" },
-              { id: "b", name: "Sede b" },
-            ],
-            pageNumber: 1,
-            pageSize: 100,
-            totalCount: 2,
-            totalPages: 1,
-          },
-        }
-      }
-      if (url === "/api/Branches/a/modules") return { data: [branchModule("a")] }
-      if (url === "/api/Branches/b/modules") return { data: [branchModule("b", false)] }
-      return { data: [] }
+  it("reads the usage from /api/tenant-modules only", async () => {
+    get.mockResolvedValueOnce({
+      data: [tenantModule({ assignedCount: 1, assignedBranches: [{ branchPublicId: "a", branchName: "Sede a" }] })],
     })
 
     const usage = await getModuleUsage()
 
-    expect(usage["tm-1"].used).toBe(1)
-    expect(usage["tm-1"].assignedBranches).toEqual([{ branchPublicId: "a", branchName: "Sede a" }])
+    expect(usage["tm-1"]).toEqual({
+      quantity: 2,
+      used: 1,
+      assignedBranches: [{ branchPublicId: "a", branchName: "Sede a" }],
+    })
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenCalledWith("/api/tenant-modules")
+  })
+
+  it("does not query branches when a module has no usage fields", async () => {
+    get.mockResolvedValueOnce({ data: [tenantModule()] })
+
+    const usage = await getModuleUsage()
+
+    expect(usage["tm-1"].used).toBe(0)
+    expect(get).toHaveBeenCalledTimes(1)
   })
 })

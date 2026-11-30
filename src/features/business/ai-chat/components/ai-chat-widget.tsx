@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { useLocation } from "react-router-dom"
 import { Sparkles } from "lucide-react"
 
 import { Sheet, SheetContent, SheetHeader } from "@/components/ui/sheet"
@@ -7,9 +6,8 @@ import { Sheet, SheetContent, SheetHeader } from "@/components/ui/sheet"
 // SheetDescription son divs simples y NO satisfacen la verificación de
 // accesibilidad de Radix (consola: "DialogContent requires a DialogTitle").
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { useAuth } from "@/features/auth/hooks/use-auth"
-import { useTenantModules } from "@/features/business/branches/hooks/use-branch-modules"
 import { useTranslation } from "@/i18n/use-i18n"
+import { useAiAssistantVisible } from "../hooks/use-ai-assistant-visible"
 import { ChatPanel } from "./chat-panel"
 
 /**
@@ -19,19 +17,10 @@ import { ChatPanel } from "./chat-panel"
  */
 export function AiChatWidget() {
   const { t } = useTranslation("business-ai-chat")
-  const { isBusinessAdmin, isPlatformAdmin, session } = useAuth()
-  const { pathname } = useLocation()
+  const visible = useAiAssistantVisible()
   const [open, setOpen] = useState(false)
 
-  const hasTenantSession = Boolean(session?.tenantId)
-  const { data: tenantModules, isLoading } = useTenantModules(isBusinessAdmin && hasTenantSession)
-
-  if (!isBusinessAdmin || !hasTenantSession) return null
-  if (isLoading) return null
-  if (pathname === "/business/ai-chat") return null
-
-  const hasAiLicense = isPlatformAdmin || (tenantModules ?? []).some((m) => m.moduleCode === "IA" && m.isEnabled)
-  if (!hasAiLicense) return null
+  if (!visible) return null
 
   return (
     <>

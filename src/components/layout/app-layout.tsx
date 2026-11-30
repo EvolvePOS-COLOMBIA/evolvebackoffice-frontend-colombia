@@ -9,6 +9,7 @@ import { useAuth } from "@/features/auth/hooks/use-auth"
 import { ChangePasswordDialog } from "@/features/auth/components/change-password-dialog"
 import { useNewOrderNotifications } from "@/features/business/orders/hooks/use-new-order-notifications"
 import { AiChatWidget } from "@/features/business/ai-chat/components/ai-chat-widget"
+import { useAiAssistantVisible } from "@/features/business/ai-chat/hooks/use-ai-assistant-visible"
 
 export function AppLayout() {
   const { session } = useAuth()
@@ -28,6 +29,8 @@ export function AppLayout() {
   // Notificaciones en tiempo real de órdenes nuevas (solo sesiones de tenant:
   // la sesión de plataforma no tiene tenantId). Sonido + toast + escritorio.
   useNewOrderNotifications(Boolean(session?.tenantId))
+
+  const assistantVisible = useAiAssistantVisible()
 
   const mustChangePassword = session?.forcePasswordChange === true && !passwordChanged
 
@@ -58,7 +61,16 @@ export function AppLayout() {
           {/* El padding vive en el scroller (no en el wrapper) para que el
               espacio inferior exista también al final del scroll en páginas
               más altas que el viewport. */}
-          <div className={cn("min-h-0 flex-1 overflow-y-auto", isMaximized ? "p-6" : "p-3 sm:p-4 lg:p-5")}>
+          <div
+            className={cn(
+              "min-h-0 flex-1 overflow-y-auto",
+              isMaximized ? "p-6" : "p-3 sm:p-4 lg:p-5",
+              // Reserva el espacio del botón flotante del asistente (top a
+              // 76px del borde): nada queda debajo de él. Los prefijos sm:/lg:
+              // son necesarios: sin ellos los sm:p-4/lg:p-5 de arriba ganan.
+              assistantVisible && "pb-24 sm:pb-24 lg:pb-24"
+            )}
+          >
             <div
               className={cn(
                 // flex + h-full: el outlet ocupa exactamente el alto visible

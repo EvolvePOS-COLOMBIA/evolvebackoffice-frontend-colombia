@@ -78,3 +78,16 @@ describe("fillSalesBuckets", () => {
     expect(input).toEqual(copy)
   })
 })
+
+describe("fillSalesBuckets (empty day)", () => {
+  it("returns the 24 hours at zero when the API sends no hourly points", () => {
+    const result = fillSalesBuckets([], "day", NOW)
+
+    expect(result).toHaveLength(24)
+    expect(result[0]).toEqual({ label: "12 AM", sales: 0, transactions: 0 })
+    expect(result[1].label).toBe("1 AM")
+    expect(result[12].label).toBe("12 PM")
+    expect(result[23].label).toBe("11 PM")
+    expect(result.every((p) => p.sales === 0 && p.transactions === 0)).toBe(true)
+  })
+})

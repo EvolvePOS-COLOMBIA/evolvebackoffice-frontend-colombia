@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCountUp } from "@/hooks/use-count-up"
 import { useLocaleFormat } from "@/hooks/use-locale-format"
@@ -58,12 +59,22 @@ function StatCard({ label, value, accent, style = "currency", icon: Icon, breakd
           >
             <Icon className="size-3.5 sm:size-4" style={{ color: accent }} />
           </div>
-          <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">{label}</p>
+          {/* Dos líneas reservadas: los valores de una fila quedan alineados aunque una etiqueta sea más larga. */}
+          <p className="flex min-h-[2.5em] items-center text-[10px] leading-tight font-semibold tracking-wider text-muted-foreground uppercase">
+            {label}
+          </p>
         </div>
         {isLoading ? (
           <Skeleton className="h-6 w-24 sm:h-7" />
         ) : (
-          <p className="text-lg font-bold tracking-tight text-foreground tabular-nums sm:text-xl">{display}</p>
+          <p
+            className={cn(
+              "text-[clamp(1.05rem,2.1vw,1.3rem)] font-bold tracking-tight tabular-nums",
+              value === 0 ? "text-muted-foreground" : "text-foreground"
+            )}
+          >
+            {display}
+          </p>
         )}
 
         {breakdown && breakdown.length > 0 && (
@@ -91,7 +102,11 @@ function BreakdownLine({ label, value }: BreakdownRow) {
   return (
     <div className="flex items-baseline justify-between gap-2 text-[11px]">
       <span className="truncate text-muted-foreground">{label}</span>
-      <span className="shrink-0 font-semibold text-foreground tabular-nums">{formatCurrency(value)}</span>
+      <span
+        className={cn("shrink-0 font-semibold tabular-nums", value === 0 ? "text-muted-foreground" : "text-foreground")}
+      >
+        {formatCurrency(value)}
+      </span>
     </div>
   )
 }
@@ -103,11 +118,13 @@ export function StatsGrid({ stats, isLoading }: StatsGridProps) {
   const totalTaxes = stats.taxes + stats.webOrderTax + stats.manualOrderTax
 
   return (
-    <div className="space-y-2" aria-busy={isLoading || undefined}>
+    // @container: las columnas dependen del ancho de este bloque, no del de la ventana (el Dashboard
+    // reserva una columna lateral, así que el bloque mide mucho menos que la ventana).
+    <div className="@container space-y-2" aria-busy={isLoading || undefined}>
       {isLoading && <span className="sr-only">{t("loading")}</span>}
       {/* Orígenes de ventas: cada card muestra el total (con impuestos) y su
           desglose "sin impuestos / impuestos". POS + Web + Manuales = Total. */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 @lg:grid-cols-2 @3xl:grid-cols-4">
         <StatCard
           isLoading={isLoading}
           label={t("gross_sales")}
@@ -156,7 +173,7 @@ export function StatsGrid({ stats, isLoading }: StatsGridProps) {
 
       {/* Métricas del periodo:6 cards que reparten exactas en2/3/6 columnas
           (sin huecos en ningún breakpoint). */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 @lg:grid-cols-3 @4xl:grid-cols-6">
         <StatCard
           isLoading={isLoading}
           label={t("customers")}

@@ -1,3 +1,6 @@
+/** Zone preselected when a branch is created. */
+export const DEFAULT_TIME_ZONE = "America/Bogota"
+
 /** Time zones offered for a branch: Colombia first, then the usual neighbours. */
 export const BRANCH_TIME_ZONES = [
   "America/Bogota",

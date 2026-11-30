@@ -25,7 +25,7 @@ import {
   useDeactivateBranch,
 } from "@/features/business/branches/hooks/use-branches"
 import type { Branch, BranchFormValues } from "@/features/business/branches/types"
-import type { CreateBranchDto } from "@/features/business/branches/types/api"
+import { branchValuesToPayload } from "@/features/business/branches/utils/branch-payload"
 import { useUsers } from "@/features/business/people/users/hooks/use-users"
 import { useTranslation } from "@/i18n/use-i18n"
 import { notify } from "@/hooks/use-notify"
@@ -58,26 +58,8 @@ export function BranchesPage() {
   const inactiveOnPage = branches.length - activeOnPage
   const isMutating = createMutation.isPending || deactivateMutation.isPending || activateMutation.isPending
 
-  /** Convierte una coordenada del formulario a número; vacío → null (opcional en el backend). */
-  const toCoordinate = (value: string): number | null => {
-    const trimmed = value.trim()
-    return trimmed === "" ? null : Number(trimmed)
-  }
-
-  const toPayload = (values: BranchFormValues): CreateBranchDto => ({
-    name: values.name,
-    adminUserId: values.adminUserId || null,
-    identification: values.identification || null,
-    address: values.address || null,
-    phone: values.phone || null,
-    email: values.email || null,
-    latitude: toCoordinate(values.latitude),
-    longitude: toCoordinate(values.longitude),
-    isSupplier: values.isSupplier,
-  })
-
   const handleCreate = (values: BranchFormValues) => {
-    createMutation.mutate(toPayload(values), {
+    createMutation.mutate(branchValuesToPayload(values), {
       onSuccess: () => {
         notify.success(t("created_success"))
         setFormOpen(false)

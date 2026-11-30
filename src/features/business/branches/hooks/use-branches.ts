@@ -6,6 +6,7 @@ import {
   deactivateBranch,
   getBranches,
   getBranchesCount,
+  getBranchStatusCounts,
   updateBranch,
 } from "@/features/business/branches/services/branches.service"
 import type { BranchListOptions } from "@/features/business/branches/services/branches.service"
@@ -16,6 +17,7 @@ export const branchesKeys = {
   list: (page: number, pageSize: number, options: BranchListOptions) =>
     ["branches", "list", page, pageSize, options] as const,
   count: (tenantId: string | null) => ["branches", "count", tenantId] as const,
+  statusCounts: () => ["branches", "status-counts"] as const,
 }
 
 export function useBranches(page = 1, pageSize = 20, options: BranchListOptions = {}) {
@@ -25,6 +27,13 @@ export function useBranches(page = 1, pageSize = 20, options: BranchListOptions 
   })
 }
 
+/** Totales de sucursales activas e inactivas (no dependen de la página ni de la búsqueda). */
+export function useBranchStatusCounts() {
+  return useQuery({
+    queryKey: branchesKeys.statusCounts(),
+    queryFn: getBranchStatusCounts,
+  })
+}
 /**
  * Cuenta de sucursales del tenant. El onboarding la usa como heurística de
  * "este negocio nunca se configuró". `enabled` la deja apagada mientras no haya

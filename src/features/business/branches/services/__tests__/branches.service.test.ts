@@ -5,6 +5,7 @@ import {
   createBranch,
   deactivateBranch,
   getBranches,
+  getBranchStatusCounts,
   updateBranch,
 } from "@/features/business/branches/services/branches.service"
 import type { BranchResponseDto, CreateBranchDto, UpdateBranchDto } from "@/features/business/branches/types/api"
@@ -114,5 +115,35 @@ describe("branches.service", () => {
 
     expect(api.delete).toHaveBeenCalledWith(`/api/Branches/${BRANCH_ID}`)
     expect(api.post).toHaveBeenCalledWith(`/api/Branches/${BRANCH_ID}/activate`)
+  })
+})
+
+describe("getBranchStatusCounts", () => {
+  const branch = (n: number, isActive: boolean): BranchResponseDto => ({ ...dto, id: `b${n}`, isActive })
+
+  it("counts active and inactive branches across every page", async () => {
+    const { api } = await import("@/config/axios-client")
+    const get = api.get as ReturnType<typeof vi.fn>
+    get.mockReset()
+    get
+      .mockResolvedValueOnce({
+        data: { data: [branch(1, true), branch(2, false)], pageNumber: 1, pageSize: 100, totalCount: 3, totalPages: 2 },
+      })
+      .mockResolvedValueOnce({
+        data: { data: [branch(3, true)], pageNumber: 2, pageSize: 100, totalCount: 3, totalPages: 2 },
+      })
+
+    await expect(getBranchStatusCounts()).resolves.toEqual({ active: 2, inactive: 1 })
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(get).toHaveBeenNthCalledWith(1, "/api/Branches", { params: { pageNumber: 1, pageSize: 100 } })
+    expect(get).toHaveBeenNthCalledWith(2, "/api/Branches", { params: { pageNumber: 2, pageSize: 100 } })
+  })
+
+  it("returns zeros when there are no branches", async () => {
+    const { api } = await import("@/config/axios-client")
+    const get = api.get as ReturnType<typeof vi.fn>
+    get.mockReset()
+    get.mockResolvedValueOnce({ data: { data: [], pageNumber: 1, pageSize: 100, totalCount: 0, totalPages: 0 } })
+    await expect(getBranchStatusCounts()).resolves.toEqual({ active: 0, inactive: 0 })
   })
 })

@@ -1,6 +1,12 @@
 import { api } from "@/config/axios-client"
 
-import type { AssignModuleBody, BranchModuleResponseDto, TenantModuleResponseDto } from "../types/modules"
+import type {
+  AssignModuleBody,
+  BranchModuleResponseDto,
+  ModuleUsageMap,
+  TenantModuleResponseDto,
+} from "../types/modules"
+import { usageFromTenantModules } from "../utils/module-usage"
 
 /**
  * Servicio de módulos de sucursal.
@@ -67,4 +73,13 @@ export async function assignModuleToBranch(
 /** Quita un módulo de una sucursal. */
 export async function removeModuleFromBranch(branchId: string, modulePublicId: string): Promise<void> {
   await api.delete(`/api/Branches/${branchId}/modules/${modulePublicId}`)
+}
+
+/* ------------------------------------------------------------------ */
+/*  Uso de licencias por módulo                                       */
+/* ------------------------------------------------------------------ */
+
+/** Licencias en uso por módulo, leídas de /api/tenant-modules (`assignedCount`, `assignedBranches`, `quantity`). */
+export async function getModuleUsage(): Promise<ModuleUsageMap> {
+  return usageFromTenantModules(await getTenantModules())
 }

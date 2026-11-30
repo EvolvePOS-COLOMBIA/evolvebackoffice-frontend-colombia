@@ -16,6 +16,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { DEFAULT_TIME_ZONE, timeZoneOptions } from "@/features/business/branches/utils/time-zones"
 import { branchFormSchema, type BranchFormSchemaValues } from "@/features/business/branches/schemas/branch-schema"
 import type { Branch, BranchFormValues } from "@/features/business/branches/types"
 import { getUserDisplayName, type UserResponseDto } from "@/features/business/people/users/types"
@@ -42,6 +43,7 @@ const defaultValues: BranchFormValues = {
   longitude: "",
   adminUserId: "",
   isSupplier: false,
+  timeZoneId: DEFAULT_TIME_ZONE,
 }
 
 type BranchFormDialogProps = {
@@ -105,6 +107,7 @@ export function BranchFormDialog({
             longitude: branchToEdit.longitude,
             adminUserId: branchToEdit.adminUserId,
             isSupplier: branchToEdit.isSupplier,
+            timeZoneId: branchToEdit.timeZoneId ?? DEFAULT_TIME_ZONE,
           }
         : defaultValues
     )
@@ -280,6 +283,30 @@ export function BranchFormDialog({
                         </SelectContent>
                       </Select>
                       <p className="text-xs leading-5 text-muted-foreground">{t("admin_hint")}</p>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="timeZoneId"
+                  render={({ field }) => (
+                    <FormItem className="h-max rounded-2xl border border-border/70 bg-background/35 p-4 sm:p-5">
+                      <FormLabel>{t("cfg_timezone")}</FormLabel>
+                      <Select value={field.value || undefined} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t("cfg_timezone_placeholder")} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {timeZoneOptions(branchToEdit?.timeZoneId).map((zone) => (
+                            <SelectItem key={zone} value={zone}>
+                              {zone}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}

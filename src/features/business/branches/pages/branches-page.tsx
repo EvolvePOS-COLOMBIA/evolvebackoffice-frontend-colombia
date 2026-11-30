@@ -21,12 +21,12 @@ import { buildBranchColumns, type BranchPendingAction } from "@/features/busines
 import {
   useActivateBranch,
   useBranches,
+  useBranchStatusCounts,
   useCreateBranch,
   useDeactivateBranch,
-  useUpdateBranch,
 } from "@/features/business/branches/hooks/use-branches"
 import type { Branch, BranchFormValues } from "@/features/business/branches/types"
-import type { CreateBranchDto, UpdateBranchDto } from "@/features/business/branches/types/api"
+import { branchValuesToPayload } from "@/features/business/branches/utils/branch-payload"
 import { useUsers } from "@/features/business/people/users/hooks/use-users"
 import { useTranslation } from "@/i18n/use-i18n"
 import { notify } from "@/hooks/use-notify"
@@ -40,7 +40,6 @@ export function BranchesPage() {
   const [search, setSearch] = useState("")
   const deferredSearch = useDeferredValue(search.trim())
   const [formOpen, setFormOpen] = useState(false)
-  const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null)
   const [pendingAction, setPendingAction] = useState<{ branch: Branch; type: BranchPendingAction } | null>(null)
 
   const listOptions = useMemo(
@@ -48,62 +47,25 @@ export function BranchesPage() {
     [deferredSearch]
   )
   const { data: pagedData, isLoading, isError, refetch } = useBranches(page, PAGE_SIZE, listOptions)
+  const { data: statusCounts } = useBranchStatusCounts()
   const { data: users = [], isLoading: isUsersLoading } = useUsers()
   const createMutation = useCreateBranch()
-  const updateMutation = useUpdateBranch()
   const deactivateMutation = useDeactivateBranch()
   const activateMutation = useActivateBranch()
 
   const branches = pagedData?.data ?? []
   const totalCount = pagedData?.totalCount ?? 0
   const totalPages = pagedData?.totalPages ?? 1
-  const activeOnPage = branches.filter((branch) => branch.isActive).length
-  const inactiveOnPage = branches.length - activeOnPage
-  const isMutating =
-    createMutation.isPending || updateMutation.isPending || deactivateMutation.isPending || activateMutation.isPending
-
-  /** Convierte una coordenada del formulario a número; vacío → null (opcional en el backend). */
-  const toCoordinate = (value: string): number | null => {
-    const trimmed = value.trim()
-    return trimmed === "" ? null : Number(trimmed)
-  }
-
-  const toPayload = (values: BranchFormValues): CreateBranchDto => ({
-    name: values.name,
-    adminUserId: values.adminUserId || null,
-    identification: values.identification || null,
-    address: values.address || null,
-    phone: values.phone || null,
-    email: values.email || null,
-    latitude: toCoordinate(values.latitude),
-    longitude: toCoordinate(values.longitude),
-    isSupplier: values.isSupplier,
-  })
+  const isMutating = createMutation.isPending || deactivateMutation.isPending || activateMutation.isPending
 
   const handleCreate = (values: BranchFormValues) => {
-    createMutation.mutate(toPayload(values), {
+    createMutation.mutate(branchValuesToPayload(values), {
       onSuccess: () => {
         notify.success(t("created_success"))
         setFormOpen(false)
       },
       onError: (error) => notify.error(error instanceof Error ? error.message : t("save_error")),
     })
-  }
-
-  const handleEdit = (values: BranchFormValues) => {
-    if (!selectedBranch) return
-
-    const payload: UpdateBranchDto = toPayload(values)
-    updateMutation.mutate(
-      { id: selectedBranch.id, payload },
-      {
-        onSuccess: () => {
-          notify.success(t("updated_success"))
-          closeForm()
-        },
-        onError: (error) => notify.error(error instanceof Error ? error.message : t("save_error")),
-      }
-    )
   }
 
   const handleAction = () => {
@@ -120,25 +82,12 @@ export function BranchesPage() {
     })
   }
 
-  const openCreate = () => {
-    setSelectedBranch(null)
-    setFormOpen(true)
-  }
-
-  const openEdit = (branch: Branch) => {
-    setSelectedBranch(branch)
-    setFormOpen(true)
-  }
-
-  const closeForm = () => {
-    setFormOpen(false)
-    setSelectedBranch(null)
-  }
+  const openCreate = () => setFormOpen(true)
+  const closeForm = () => setFormOpen(false)
 
   const columns = buildBranchColumns(t, {
     isMutating,
-    onEdit: openEdit,
-    onNavigate: navigate,
+    onConfigure: (branch) => navigate(`/business/branches/${branch.id}/config`),
     onRequestAction: (branch, type) => setPendingAction({ branch, type }),
   })
 
@@ -161,13 +110,14 @@ export function BranchesPage() {
   return (
     <>
       <EntityListLayout
+        className="animate-in duration-500 fade-in slide-in-from-bottom-2"
         back={{ to: "/business/settings", label: t("back_to_settings") }}
         title={t("page_title")}
         description={t("page_desc")}
         stats={[
           { icon: Building2, tone: "info", label: t("total_branches"), value: totalCount },
-          { icon: CheckCircle2, tone: "success", label: t("active_on_page"), value: activeOnPage },
-          { icon: XCircle, tone: "warning", label: t("inactive_on_page"), value: inactiveOnPage },
+          { icon: CheckCircle2, tone: "success", label: t("stat_active"), value: statusCounts?.active ?? "–" },
+          { icon: XCircle, tone: "warning", label: t("stat_inactive"), value: statusCounts?.inactive ?? "–" },
         ]}
         toolbar={{
           search: { value: search, onChange: setSearch, placeholder: t("search_placeholder") },
@@ -211,11 +161,10 @@ export function BranchesPage() {
       <BranchFormDialog
         open={formOpen}
         onOpenChange={(open) => (open ? setFormOpen(true) : closeForm())}
-        branchToEdit={selectedBranch}
         users={users}
         isUsersLoading={isUsersLoading}
-        isSubmitting={createMutation.isPending || updateMutation.isPending}
-        onSubmit={selectedBranch ? handleEdit : handleCreate}
+        isSubmitting={createMutation.isPending}
+        onSubmit={handleCreate}
       />
 
       <AlertDialog open={Boolean(pendingAction)} onOpenChange={(open) => !open && setPendingAction(null)}>

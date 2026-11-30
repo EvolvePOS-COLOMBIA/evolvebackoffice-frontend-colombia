@@ -25,3 +25,41 @@ export function isTenantModuleAssigned(tm: TenantModuleResponseDto, branchModule
     bm.tenantModulePublicId ? bm.tenantModulePublicId === tm.id : bm.moduleCode === tm.moduleCode
   )
 }
+
+/**
+ * Dependencias entre módulos. El backend no las expone, así que se fijan aquí:
+ * un módulo dependiente solo funciona en sucursales que ya tienen su módulo base.
+ */
+export const MODULE_DEPENDENCIES: Record<string, string[]> = {
+  DOMICILIOS: ["ORDERS"],
+  CLUVI: ["ORDERS"],
+  WOOCOMMERCE: ["ORDERS"],
+}
+
+/** Por qué no se puede cambiar un módulo en la sucursal por una dependencia. */
+export type ModuleDependencyLock =
+  /** Falta asignar `moduleCodes` (módulos base) para poder activarlo. */
+  | { kind: "requires"; moduleCodes: string[] }
+  /** No se puede quitar mientras `moduleCodes` (dependientes) estén asignados. */
+  | { kind: "required-by"; moduleCodes: string[] }
+
+/**
+ * Bloqueo de un módulo según los módulos ya asignados a la sucursal (`assignedCodes`).
+ * Un dependiente ya asignado sí se puede quitar aunque falte su base (estado heredado).
+ */
+export function getModuleDependencyLock(
+  moduleCode: string | null,
+  assignedCodes: readonly string[]
+): ModuleDependencyLock | null {
+  if (!moduleCode) return null
+
+  if (!assignedCodes.includes(moduleCode)) {
+    const missing = (MODULE_DEPENDENCIES[moduleCode] ?? []).filter((base) => !assignedCodes.includes(base))
+    if (missing.length > 0) return { kind: "requires", moduleCodes: missing }
+  }
+
+  const dependents = Object.keys(MODULE_DEPENDENCIES).filter(
+    (dependent) => MODULE_DEPENDENCIES[dependent].includes(moduleCode) && assignedCodes.includes(dependent)
+  )
+  return dependents.length > 0 ? { kind: "required-by", moduleCodes: dependents } : null
+}

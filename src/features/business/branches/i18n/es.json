@@ -338,6 +338,8 @@
   "cfg_modules_group": "Módulos de la licencia",
   "cfg_modules_active": "{{count}} activos",
   "cfg_module_no_license": "Sin licencia",
+  "cfg_module_requires": "Requiere el módulo {{modules}}",
+  "cfg_module_required_by": "Requerido por {{modules}}; quítalo primero",
   "cfg_modules_usage_one": "{{used}} de {{total}} en uso · queda {{count}}",
   "cfg_modules_usage_other": "{{used}} de {{total}} en uso · quedan {{count}}",
   "cfg_modules_usage_aria": "Uso de licencias de {{module}}",

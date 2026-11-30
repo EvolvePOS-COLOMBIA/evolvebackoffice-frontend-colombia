@@ -338,6 +338,8 @@
   "cfg_modules_group": "License modules",
   "cfg_modules_active": "{{count}} active",
   "cfg_module_no_license": "No license",
+  "cfg_module_requires": "Requires the module {{modules}}",
+  "cfg_module_required_by": "Required by {{modules}}; remove it first",
   "cfg_modules_usage_one": "{{used}} of {{total}} in use · {{count}} left",
   "cfg_modules_usage_other": "{{used}} of {{total}} in use · {{count}} left",
   "cfg_modules_usage_aria": "License usage for {{module}}",

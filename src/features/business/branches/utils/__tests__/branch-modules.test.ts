@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest"
 
 import type { BranchModuleResponseDto, TenantModuleResponseDto } from "../../types/modules"
-import { getAssignableTenantModules, getBranchScopedAssignments, isTenantModuleAssigned } from "../branch-modules"
+import {
+  getAssignableTenantModules,
+  getBranchScopedAssignments,
+  getModuleDependencyLock,
+  isTenantModuleAssigned,
+} from "../branch-modules"
 
 function tm(code: string, overrides: Partial<TenantModuleResponseDto> = {}): TenantModuleResponseDto {
   return {
@@ -69,5 +74,40 @@ describe("isTenantModuleAssigned", () => {
 
   it("sin tenantModulePublicId cae al código", () => {
     expect(isTenantModuleAssigned(tm("ORDERS"), [bm("ORDERS", { tenantModulePublicId: undefined })])).toBe(true)
+  })
+})
+
+describe("getModuleDependencyLock", () => {
+  it("locks a dependent module while its base module is not assigned", () => {
+    expect(getModuleDependencyLock("DOMICILIOS", ["MESAS"])).toEqual({
+      kind: "requires",
+      moduleCodes: ["ORDERS"],
+    })
+    expect(getModuleDependencyLock("CLUVI", [])).toEqual({ kind: "requires", moduleCodes: ["ORDERS"] })
+    expect(getModuleDependencyLock("WOOCOMMERCE", [])).toEqual({ kind: "requires", moduleCodes: ["ORDERS"] })
+  })
+
+  it("lets a dependent module be assigned once the base module is present", () => {
+    expect(getModuleDependencyLock("DOMICILIOS", ["ORDERS"])).toBeNull()
+  })
+
+  it("lets an already assigned dependent be removed even if the base is missing", () => {
+    expect(getModuleDependencyLock("DOMICILIOS", ["DOMICILIOS"])).toBeNull()
+  })
+
+  it("locks the base module while any dependent is assigned, naming them", () => {
+    expect(getModuleDependencyLock("ORDERS", ["ORDERS", "DOMICILIOS", "CLUVI"])).toEqual({
+      kind: "required-by",
+      moduleCodes: ["DOMICILIOS", "CLUVI"],
+    })
+  })
+
+  it("does not lock the base module when no dependent is assigned", () => {
+    expect(getModuleDependencyLock("ORDERS", ["ORDERS", "MESAS"])).toBeNull()
+  })
+
+  it("never locks a module without dependencies", () => {
+    expect(getModuleDependencyLock("MESAS", [])).toBeNull()
+    expect(getModuleDependencyLock(null, ["ORDERS"])).toBeNull()
   })
 })

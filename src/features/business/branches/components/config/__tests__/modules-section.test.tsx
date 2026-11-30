@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { ModulesSection } from "../modules-section"
 
 const state = vi.hoisted(() => ({
+  branchModules: [] as Array<{ id: string; tenantModuleId: number; moduleCode: string; isEnabled: boolean }>,
   assign: vi.fn(),
   remove: vi.fn(),
   usage: { data: undefined, isLoading: false, isError: false } as Record<string, unknown>,
@@ -36,7 +37,7 @@ vi.mock("@/features/business/branches/hooks/use-branch-modules", () => ({
     isLoading: false,
   }),
   useBranchModules: () => ({
-    data: [{ id: "bm-orders", tenantModuleId: 16, moduleCode: "ORDERS", isEnabled: true }],
+    data: state.branchModules,
     isLoading: false,
   }),
   useModuleUsage: () => state.usage,
@@ -45,6 +46,7 @@ vi.mock("@/features/business/branches/hooks/use-branch-modules", () => ({
 }))
 
 beforeEach(() => {
+  state.branchModules = [{ id: "bm-orders", tenantModuleId: 16, moduleCode: "ORDERS", isEnabled: true }]
   state.assign.mockReset()
   state.remove.mockReset()
   state.usage = { data: undefined, isLoading: false, isError: false }
@@ -103,5 +105,31 @@ describe("ModulesSection", () => {
       expect(screen.getByText("cfg_modules_usage_error")).toBeInTheDocument()
       expect(screen.getByRole("switch", { name: "Domicilios" })).toBeEnabled()
     })
+  })
+})
+
+describe("ModulesSection dependencies", () => {
+  it("lets Domicilios be assigned when Órdenes is present", () => {
+    render(<ModulesSection branchId="b1" />)
+    expect(screen.getByRole("switch", { name: "Domicilios" })).toBeEnabled()
+    expect(screen.queryByText(/cfg_module_requires/)).toBeNull()
+  })
+
+  it("disables Domicilios with a reason while Órdenes is not assigned", () => {
+    state.branchModules = []
+    render(<ModulesSection branchId="b1" />)
+    expect(screen.getByRole("switch", { name: "Domicilios" })).toBeDisabled()
+    expect(screen.getByText("cfg_module_requires|Órdenes")).toBeInTheDocument()
+  })
+
+  it("disables Órdenes, naming the dependents, while Domicilios is assigned", () => {
+    state.branchModules = [
+      { id: "bm-orders", tenantModuleId: 16, moduleCode: "ORDERS", isEnabled: true },
+      { id: "bm-dom", tenantModuleId: 17, moduleCode: "DOMICILIOS", isEnabled: true },
+    ]
+    render(<ModulesSection branchId="b1" />)
+    expect(screen.getByRole("switch", { name: "Órdenes" })).toBeDisabled()
+    expect(screen.getByText("cfg_module_required_by|Domicilios")).toBeInTheDocument()
+    expect(screen.getByRole("switch", { name: "Domicilios" })).toBeEnabled()
   })
 })

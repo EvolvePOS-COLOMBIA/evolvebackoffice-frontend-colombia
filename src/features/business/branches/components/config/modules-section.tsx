@@ -14,6 +14,7 @@ import {
 import {
   getAssignableTenantModules,
   getBranchScopedAssignments,
+  getModuleDependencyLock,
   isTenantModuleAssigned,
 } from "@/features/business/branches/utils/branch-modules"
 import { licenseState, moduleUsageKey } from "@/features/business/branches/utils/module-usage"
@@ -118,6 +119,11 @@ export function ModulesSection({ branchId }: { branchId: string }) {
   const assignedFor = (moduleCode: string | null) =>
     moduleCode ? branchModules.find((branchModule) => branchModule.moduleCode === moduleCode) : undefined
   const assignedCount = tenantModules.filter((module) => isTenantModuleAssigned(module, branchModules)).length
+  // Módulos asignados a esta sucursal y nombre por código, para las dependencias entre módulos.
+  const assignedCodes = tenantModules
+    .filter((module) => isTenantModuleAssigned(module, branchModules))
+    .map((module) => module.moduleCode ?? "")
+  const nameByCode = (code: string) => allTenantModules.find((module) => module.moduleCode === code)?.moduleName ?? code
 
   // Licencias libres sumadas de los módulos con límite; sin datos de uso no se muestra nada.
   const freeLicenses = usageMap
@@ -185,6 +191,7 @@ export function ModulesSection({ branchId }: { branchId: string }) {
                 const state = licenseState(usage, assigned)
                 const moduleName = module.moduleName ?? module.moduleCode ?? ""
                 const isGlobal = !isBranchScopedModule(module.moduleCode, module.isBranchScoped)
+                const lock = getModuleDependencyLock(module.moduleCode, assignedCodes)
                 return (
                   <article
                     key={module.id}
@@ -209,7 +216,7 @@ export function ModulesSection({ branchId }: { branchId: string }) {
                         <Switch
                           glow
                           checked={assigned}
-                          disabled={isMutating || !state.canEnable}
+                          disabled={isMutating || !state.canEnable || lock !== null}
                           onCheckedChange={(checked) => toggle(module.id, module.moduleCode, checked)}
                           aria-label={module.moduleName ?? module.moduleCode ?? ""}
                         />
@@ -219,6 +226,13 @@ export function ModulesSection({ branchId }: { branchId: string }) {
                     </div>
                     {module.moduleDescription ? (
                       <p className="text-xs leading-5 text-muted-foreground">{module.moduleDescription}</p>
+                    ) : null}
+                    {lock ? (
+                      <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                        {t(lock.kind === "requires" ? "cfg_module_requires" : "cfg_module_required_by", {
+                          modules: lock.moduleCodes.map(nameByCode).join(", "),
+                        })}
+                      </p>
                     ) : null}
                     {usageLoading ? (
                       <Skeleton className="h-3 w-2/3 rounded" />

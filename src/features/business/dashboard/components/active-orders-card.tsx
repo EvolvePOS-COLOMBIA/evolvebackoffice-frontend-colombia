@@ -1,7 +1,8 @@
 import { useState, type KeyboardEvent } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowRight, ChevronRight, ClipboardList, MapPin } from "lucide-react"
+import { ArrowRight, ChevronRight, MapPin, ShoppingBag } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -13,6 +14,7 @@ import { useTranslation } from "@/i18n/use-i18n"
 import { CHART_PRIMARY, CHART_SECONDARY } from "../constants"
 import type { DashboardActiveOrder } from "../services/dashboard.service"
 import { toOrderListItem } from "../utils/active-order"
+import { NoDataState } from "./no-data-state"
 
 interface ActiveOrdersCardProps {
   orders: DashboardActiveOrder[]
@@ -150,6 +152,8 @@ export function ActiveOrdersCard({ orders, isLoading, className }: ActiveOrdersC
   const [detailOpen, setDetailOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
 
+  // Empty only once the data has arrived, so the loading skeleton never flickers into it.
+  const isEmpty = !isLoading && orders.length === 0
   const activeCount = orders.filter((o) => statusKey(o.status) !== "delivered").length
   const deliveredCount = orders.filter((o) => statusKey(o.status) === "delivered").length
 
@@ -165,7 +169,10 @@ export function ActiveOrdersCard({ orders, isLoading, className }: ActiveOrdersC
     >
       <CardHeader className="flex shrink-0 flex-row items-center justify-between pb-2">
         <div className="flex flex-col items-start justify-between">
-          <CardTitle className="text-lg font-semibold">{t("active_orders")}</CardTitle>
+          <div className="flex items-center gap-2">
+            <CardTitle className="text-lg font-semibold">{t("active_orders")}</CardTitle>
+            {isEmpty ? <Badge>{t("no_data")}</Badge> : null}
+          </div>
           <div className="flex items-center gap-3 text-xs">
             <span className="flex items-center gap-1.5">
               <span className="relative flex h-2 w-2">
@@ -211,11 +218,19 @@ export function ActiveOrdersCard({ orders, isLoading, className }: ActiveOrdersC
               <Skeleton key={i} className="h-24 w-full" />
             ))}
           </div>
-        ) : orders.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
-            <ClipboardList aria-hidden className="size-8 opacity-50" />
-            <p className="text-sm">{t("no_active_orders")}</p>
-          </div>
+        ) : isEmpty ? (
+          <NoDataState
+            variant="fill"
+            className="lg:h-full"
+            icon={ShoppingBag}
+            title={t("no_active_orders")}
+            description={t("no_active_orders_hint")}
+            action={
+              <Button size="sm" onClick={() => navigate("/business/orders")}>
+                {t("create_order")}
+              </Button>
+            }
+          />
         ) : (
           <div className="max-h-155 space-y-3 overflow-y-auto pr-1 lg:h-full lg:max-h-none">
             {orders.map((order, index) => (

@@ -42,4 +42,12 @@ describe("StatsGrid", () => {
     expect(screen.getAllByText(/123\.456/).length).toBeGreaterThan(0)
     expect(screen.getByText("42")).toBeInTheDocument()
   })
+
+  it("keeps real zeros but renders them muted, and non-zero values at full contrast", () => {
+    render(<StatsGrid stats={{ ...stats, customers: 0 }} />)
+    const zeros = screen.getAllByText("0", { selector: "p" })
+    expect(zeros.length).toBeGreaterThan(0)
+    zeros.forEach((zero) => expect(zero).toHaveClass("text-muted-foreground"))
+    expect(screen.getByText("42")).toHaveClass("text-foreground")
+  })
 })

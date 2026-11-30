@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCountUp } from "@/hooks/use-count-up"
 import { useLocaleFormat } from "@/hooks/use-locale-format"
@@ -63,7 +64,14 @@ function StatCard({ label, value, accent, style = "currency", icon: Icon, breakd
         {isLoading ? (
           <Skeleton className="h-6 w-24 sm:h-7" />
         ) : (
-          <p className="text-lg font-bold tracking-tight text-foreground tabular-nums sm:text-xl">{display}</p>
+          <p
+            className={cn(
+              "text-lg font-bold tracking-tight tabular-nums sm:text-xl",
+              value === 0 ? "text-muted-foreground" : "text-foreground"
+            )}
+          >
+            {display}
+          </p>
         )}
 
         {breakdown && breakdown.length > 0 && (
@@ -91,7 +99,11 @@ function BreakdownLine({ label, value }: BreakdownRow) {
   return (
     <div className="flex items-baseline justify-between gap-2 text-[11px]">
       <span className="truncate text-muted-foreground">{label}</span>
-      <span className="shrink-0 font-semibold text-foreground tabular-nums">{formatCurrency(value)}</span>
+      <span
+        className={cn("shrink-0 font-semibold tabular-nums", value === 0 ? "text-muted-foreground" : "text-foreground")}
+      >
+        {formatCurrency(value)}
+      </span>
     </div>
   )
 }

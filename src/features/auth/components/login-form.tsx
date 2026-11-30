@@ -11,6 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAuth } from "@/features/auth/hooks/use-auth"
+import { resolveLoginDefaults } from "@/features/auth/config/login-defaults"
 import { useAuthLoginConfig } from "@/features/auth/hooks/use-auth-login-config"
 import { businessLoginSchema, platformLoginSchema } from "@/features/auth/schemas/login-schema"
 import type { PlatformLoginFormValues, TenantLoginFormValues } from "@/features/auth/types"
@@ -18,6 +19,7 @@ import { notify } from "@/hooks/use-notify"
 import { useTranslation } from "@/i18n/use-i18n"
 
 export function LoginForm() {
+  const loginDefaults = resolveLoginDefaults()
   const navigate = useNavigate()
   const { defaultRoute, isLogging, loginBusiness, loginPlatform } = useAuth()
   const { t } = useTranslation("auth")
@@ -33,19 +35,12 @@ export function LoginForm() {
 
   const businessForm = useForm<TenantLoginFormValues>({
     resolver: zodResolver(businessLoginSchema(t)),
-    defaultValues: {
-      tenantPublicId: "joaquin-4bb4e4d0",
-      email: "joaquin@URSPOS.COM",
-      password: "Guar123!",
-    },
+    defaultValues: loginDefaults.business,
   })
 
   const platformForm = useForm<PlatformLoginFormValues>({
     resolver: zodResolver(platformLoginSchema(t)),
-    defaultValues: {
-      email: "giovany@urspos.com",
-      password: "Guar123!",
-    },
+    defaultValues: loginDefaults.platform,
   })
 
   const handleBusinessSubmit = (values: TenantLoginFormValues) => {

@@ -3,6 +3,7 @@ import { Pie, PieChart, Cell, Sector, ResponsiveContainer, type PieSectorDataIte
 import { Printer, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { useTranslation } from "@/i18n/use-i18n"
 import { useLocaleFormat } from "@/hooks/use-locale-format"
@@ -23,6 +24,7 @@ const CATEGORY_I18N: Record<string, string> = {
 interface TenderReportCardProps {
   data: TenderEntry[]
   dateRange: string
+  isLoading?: boolean
   onPrint?: () => void
   onSave?: () => void
 }
@@ -87,7 +89,7 @@ const renderActiveShape = (props: PieSectorDataItem & { isActive: boolean }, for
   )
 }
 
-export function TenderReportCard({ data, dateRange, onPrint, onSave }: TenderReportCardProps) {
+export function TenderReportCard({ data, dateRange, isLoading, onPrint, onSave }: TenderReportCardProps) {
   const { t } = useTranslation("business-dashboard")
   const { t: tPm } = useTranslation("business-payment-methods")
   const { formatCurrency } = useLocaleFormat()
@@ -146,7 +148,10 @@ export function TenderReportCard({ data, dateRange, onPrint, onSave }: TenderRep
   }, [])
 
   return (
-    <Card className="flex max-h-175 flex-col transition-all duration-300 hover:shadow-md">
+    <Card
+      aria-busy={isLoading || undefined}
+      className="flex max-h-175 flex-col transition-all duration-300 hover:shadow-md"
+    >
       <CardHeader className="shrink-0 pb-2">
         <div className="flex items-start justify-between">
           <div>
@@ -164,100 +169,115 @@ export function TenderReportCard({ data, dateRange, onPrint, onSave }: TenderRep
         </div>
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col space-y-4">
-        <div className="relative h-70 w-full shrink-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={data}
-                cx="50%"
-                cy="50%"
-                innerRadius={60}
-                outerRadius={100}
-                dataKey="sales"
-                nameKey="description"
-                shape={shape}
-                onAnimationEnd={handleAnimationEnd}
-                onMouseEnter={handlePieMouseEnter}
-                onMouseLeave={handlePieMouseLeave}
-                paddingAngle={2}
-                isAnimationActive={true}
-                animationDuration={600}
-                animationEasing="ease-out"
-              >
-                {data.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="text-base font-semibold text-foreground">
-              {data[defaultActiveIndex]?.description ?? ""}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-          {data.map((entry) => (
-            <div key={entry.description} className="flex items-center gap-2">
-              <div className="size-3 rounded-full" style={{ backgroundColor: entry.color }} />
-              <span className="text-sm font-medium text-muted-foreground">{entry.description}</span>
+        {isLoading ? (
+          <div role="status" className="space-y-4">
+            <span className="sr-only">{t("loading")}</span>
+            <Skeleton className="h-70 w-full" />
+            <div className="flex justify-center gap-5">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-4 w-20" />
             </div>
-          ))}
-        </div>
-
-        {/* F5: agregado por categoría estable (todas las tarjetas juntas, etc.). */}
-        {categoryTotals.length > 0 && (
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {categoryTotals.map((c) => (
-              <span
-                key={c.category}
-                className="rounded-md border border-border/60 bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-foreground"
-                title={formatCurrency(c.sales)}
-              >
-                {categoryLabel(c.category)} · {c.share.toFixed(1).replace(".", ",")}%
-              </span>
-            ))}
+            <Skeleton className="h-24 w-full" />
           </div>
-        )}
+        ) : (
+          <>
+            <div className="relative h-70 w-full shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={data}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={100}
+                    dataKey="sales"
+                    nameKey="description"
+                    shape={shape}
+                    onAnimationEnd={handleAnimationEnd}
+                    onMouseEnter={handlePieMouseEnter}
+                    onMouseLeave={handlePieMouseLeave}
+                    paddingAngle={2}
+                    isAnimationActive={true}
+                    animationDuration={600}
+                    animationEasing="ease-out"
+                  >
+                    {data.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <span className="text-base font-semibold text-foreground">
+                  {data[defaultActiveIndex]?.description ?? ""}
+                </span>
+              </div>
+            </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-3 border-b px-4 py-2">
-            <span className="text-xs font-medium text-muted-foreground">{t("description")}</span>
-            <span className="text-center text-xs font-medium text-muted-foreground">{t("quantity")}</span>
-            <span className="text-right text-xs font-medium text-muted-foreground">{t("sales")}</span>
-            <span className="w-14 text-right text-xs font-medium text-muted-foreground">{t("share")}</span>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <Table>
-              <TableBody>
-                {data.map((entry) => (
-                  <TableRow key={entry.description}>
-                    <TableCell className="text-xs font-medium">
-                      <div className="flex flex-col">
-                        <span>{entry.description}</span>
-                        <span className="text-[10px] font-normal text-muted-foreground">
-                          {categoryLabel(entry.category)}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-center text-xs tabular-nums">{entry.quantity}</TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">{formatCurrency(entry.sales)}</TableCell>
-                    <TableCell className="w-14 text-right text-xs font-semibold tabular-nums">
-                      {shareOf(entry).toFixed(1).replace(".", ",")}%
-                    </TableCell>
-                  </TableRow>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+              {data.map((entry) => (
+                <div key={entry.description} className="flex items-center gap-2">
+                  <div className="size-3 rounded-full" style={{ backgroundColor: entry.color }} />
+                  <span className="text-sm font-medium text-muted-foreground">{entry.description}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* F5: agregado por categoría estable (todas las tarjetas juntas, etc.). */}
+            {categoryTotals.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {categoryTotals.map((c) => (
+                  <span
+                    key={c.category}
+                    className="rounded-md border border-border/60 bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-foreground"
+                    title={formatCurrency(c.sales)}
+                  >
+                    {categoryLabel(c.category)} · {c.share.toFixed(1).replace(".", ",")}%
+                  </span>
                 ))}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-3 border-t-2 border-foreground/10 px-4 py-2 font-bold">
-            <span className="text-xs">{t("total")}</span>
-            <span className="text-center text-xs tabular-nums">{totalQuantity}</span>
-            <span className="text-right text-xs tabular-nums">{formatCurrency(totalSales)}</span>
-            <span className="w-14 text-right text-xs tabular-nums">100%</span>
-          </div>
-        </div>
+              </div>
+            )}
+
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-3 border-b px-4 py-2">
+                <span className="text-xs font-medium text-muted-foreground">{t("description")}</span>
+                <span className="text-center text-xs font-medium text-muted-foreground">{t("quantity")}</span>
+                <span className="text-right text-xs font-medium text-muted-foreground">{t("sales")}</span>
+                <span className="w-14 text-right text-xs font-medium text-muted-foreground">{t("share")}</span>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <Table>
+                  <TableBody>
+                    {data.map((entry) => (
+                      <TableRow key={entry.description}>
+                        <TableCell className="text-xs font-medium">
+                          <div className="flex flex-col">
+                            <span>{entry.description}</span>
+                            <span className="text-[10px] font-normal text-muted-foreground">
+                              {categoryLabel(entry.category)}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-center text-xs tabular-nums">{entry.quantity}</TableCell>
+                        <TableCell className="text-right text-xs tabular-nums">{formatCurrency(entry.sales)}</TableCell>
+                        <TableCell className="w-14 text-right text-xs font-semibold tabular-nums">
+                          {shareOf(entry).toFixed(1).replace(".", ",")}%
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-3 border-t-2 border-foreground/10 px-4 py-2 font-bold">
+                <span className="text-xs">{t("total")}</span>
+                <span className="text-center text-xs tabular-nums">{totalQuantity}</span>
+                <span className="text-right text-xs tabular-nums">{formatCurrency(totalSales)}</span>
+                <span className="w-14 text-right text-xs tabular-nums">100%</span>
+              </div>
+            </div>
+          </>
+        )}
       </CardContent>
     </Card>
   )

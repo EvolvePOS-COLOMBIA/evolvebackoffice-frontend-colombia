@@ -2,6 +2,7 @@ import { Area, AreaChart, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts"
 import { Printer, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { useTranslation } from "@/i18n/use-i18n"
 import { useLocaleFormat } from "@/hooks/use-locale-format"
@@ -12,6 +13,7 @@ interface YearOnYearChartProps {
   data: YearOnYearMonth[]
   total2025: number
   total2026: number
+  isLoading?: boolean
   onPrint?: () => void
   onSave?: () => void
 }
@@ -47,12 +49,12 @@ function CustomTooltip({
   )
 }
 
-export function YearOnYearChart({ data, total2025, total2026, onPrint, onSave }: YearOnYearChartProps) {
+export function YearOnYearChart({ data, total2025, total2026, isLoading, onPrint, onSave }: YearOnYearChartProps) {
   const { t } = useTranslation("business-dashboard")
   const { formatCurrency } = useLocaleFormat()
 
   return (
-    <Card className="transition-all duration-300 hover:shadow-md">
+    <Card aria-busy={isLoading || undefined} className="transition-all duration-300 hover:shadow-md">
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between">
           <CardTitle className="text-lg font-semibold">{t("year_on_year")}</CardTitle>
@@ -69,67 +71,82 @@ export function YearOnYearChart({ data, total2025, total2026, onPrint, onSave }:
           <div className="flex items-center gap-1.5">
             <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CHART_SECONDARY }} />
             <span className="text-muted-foreground">2025</span>
-            <span className="font-mono font-medium tabular-nums">{formatCurrency(total2025)}</span>
+            {isLoading ? (
+              <Skeleton className="h-3.5 w-16" />
+            ) : (
+              <span className="font-mono font-medium tabular-nums">{formatCurrency(total2025)}</span>
+            )}
           </div>
           <div className="flex items-center gap-1.5">
             <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CHART_PRIMARY }} />
             <span className="text-muted-foreground">2026</span>
-            <span className="font-mono font-medium tabular-nums">{formatCurrency(total2026)}</span>
+            {isLoading ? (
+              <Skeleton className="h-3.5 w-16" />
+            ) : (
+              <span className="font-mono font-medium tabular-nums">{formatCurrency(total2026)}</span>
+            )}
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="h-75 w-full">
-          <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-            <defs>
-              <linearGradient id="gradient2025" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={CHART_SECONDARY} stopOpacity={0.9} />
-                <stop offset="95%" stopColor={CHART_SECONDARY} stopOpacity={0.1} />
-              </linearGradient>
-              <linearGradient id="gradient2026" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={CHART_PRIMARY} stopOpacity={0.99} />
-                <stop offset="95%" stopColor={CHART_PRIMARY} stopOpacity={0.1} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey="month"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              fontSize={10}
-              tickFormatter={(value) => value.slice(0, 3)}
-            />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              tickMargin={4}
-              fontSize={10}
-              tickFormatter={(value) => (value >= 1000 ? `${(value / 1000).toFixed(0)}k` : `${value}`)}
-            />
-            <Tooltip active content={<CustomTooltip formatCurrency={formatCurrency} />} />
-            <Area
-              type="monotone"
-              dataKey="year2025"
-              stroke={CHART_SECONDARY}
-              fill="url(#gradient2025)"
-              strokeWidth={2}
-              isAnimationActive={true}
-              animationDuration={1200}
-              animationEasing="ease-out"
-            />
-            <Area
-              type="monotone"
-              dataKey="year2026"
-              stroke={CHART_PRIMARY}
-              fill="url(#gradient2026)"
-              strokeWidth={2}
-              isAnimationActive={true}
-              animationDuration={1200}
-              animationEasing="ease-out"
-            />
-          </AreaChart>
-        </ChartContainer>
+        {isLoading ? (
+          <div role="status">
+            <span className="sr-only">{t("loading")}</span>
+            <Skeleton className="h-75 w-full" />
+          </div>
+        ) : (
+          <ChartContainer config={chartConfig} className="h-75 w-full">
+            <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+              <defs>
+                <linearGradient id="gradient2025" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={CHART_SECONDARY} stopOpacity={0.9} />
+                  <stop offset="95%" stopColor={CHART_SECONDARY} stopOpacity={0.1} />
+                </linearGradient>
+                <linearGradient id="gradient2026" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={CHART_PRIMARY} stopOpacity={0.99} />
+                  <stop offset="95%" stopColor={CHART_PRIMARY} stopOpacity={0.1} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+              <XAxis
+                dataKey="month"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                fontSize={10}
+                tickFormatter={(value) => value.slice(0, 3)}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                tickMargin={4}
+                fontSize={10}
+                tickFormatter={(value) => (value >= 1000 ? `${(value / 1000).toFixed(0)}k` : `${value}`)}
+              />
+              <Tooltip active content={<CustomTooltip formatCurrency={formatCurrency} />} />
+              <Area
+                type="monotone"
+                dataKey="year2025"
+                stroke={CHART_SECONDARY}
+                fill="url(#gradient2025)"
+                strokeWidth={2}
+                isAnimationActive={true}
+                animationDuration={1200}
+                animationEasing="ease-out"
+              />
+              <Area
+                type="monotone"
+                dataKey="year2026"
+                stroke={CHART_PRIMARY}
+                fill="url(#gradient2026)"
+                strokeWidth={2}
+                isAnimationActive={true}
+                animationDuration={1200}
+                animationEasing="ease-out"
+              />
+            </AreaChart>
+          </ChartContainer>
+        )}
         <p
           className="mt-2 text-xs text-muted-foreground"
           dangerouslySetInnerHTML={{ __html: t("year_on_year_description") }}

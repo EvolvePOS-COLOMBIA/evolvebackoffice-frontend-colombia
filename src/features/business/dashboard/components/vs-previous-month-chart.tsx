@@ -3,6 +3,7 @@ import { Bar, BarChart, XAxis, YAxis, CartesianGrid } from "recharts"
 import { Printer, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useTranslation } from "@/i18n/use-i18n"
@@ -31,6 +32,7 @@ interface VsPreviousMonthChartProps {
   previousMonthName: string
   previousMonthTotal: number
   currentMonthTotal: number
+  isLoading?: boolean
   onPrint?: () => void
   onSave?: () => void
   onMonthChange?: (month: string) => void
@@ -81,6 +83,7 @@ export function VsPreviousMonthChart({
   previousMonthName,
   previousMonthTotal,
   currentMonthTotal,
+  isLoading,
   onPrint,
   onSave,
   onMonthChange,
@@ -111,7 +114,7 @@ export function VsPreviousMonthChart({
   }
 
   return (
-    <Card className="transition-all duration-300 hover:shadow-md">
+    <Card aria-busy={isLoading || undefined} className="transition-all duration-300 hover:shadow-md">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg font-semibold">{t("vs_previous_month")}</CardTitle>
@@ -134,12 +137,20 @@ export function VsPreviousMonthChart({
             <div className="flex items-center gap-1.5">
               <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CHART_SECONDARY }} />
               <span className="text-muted-foreground">{formatMonthName(previousMonthName)}</span>
-              <span className="font-mono font-medium tabular-nums">{formatCurrency(previousMonthTotal)}</span>
+              {isLoading ? (
+                <Skeleton className="h-3.5 w-16" />
+              ) : (
+                <span className="font-mono font-medium tabular-nums">{formatCurrency(previousMonthTotal)}</span>
+              )}
             </div>
             <div className="flex items-center gap-1.5">
               <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CHART_PRIMARY }} />
               <span className="text-muted-foreground">{formatMonthName(currentMonthName)}</span>
-              <span className="font-mono font-medium tabular-nums">{formatCurrency(currentMonthTotal)}</span>
+              {isLoading ? (
+                <Skeleton className="h-3.5 w-16" />
+              ) : (
+                <span className="font-mono font-medium tabular-nums">{formatCurrency(currentMonthTotal)}</span>
+              )}
             </div>
           </div>
           <div className="flex gap-3">
@@ -154,47 +165,54 @@ export function VsPreviousMonthChart({
       </CardHeader>
 
       <CardContent>
-        <ChartContainer config={chartConfig} className="h-[250px] w-full">
-          <BarChart data={weeks} margin={{ top: 10, right: 10, left: -10, bottom: 10 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey="label"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              fontSize={11}
-              tick={(props) => <CustomXAxisTick {...props} weeks={weeks} />}
-            />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              tickMargin={4}
-              fontSize={10}
-              tickFormatter={(value: number) => {
-                if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`
-                if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}k`
-                return `$${value}`
-              }}
-            />
-            <ChartTooltip content={<ChartTooltipContent formatter={(value) => formatCurrency(Number(value))} />} />
-            <Bar
-              dataKey="previousMonth"
-              fill={CHART_SECONDARY}
-              radius={[4, 4, 0, 0]}
-              isAnimationActive={true}
-              animationDuration={800}
-              animationEasing="ease-out"
-            />
-            <Bar
-              dataKey="currentMonth"
-              fill={CHART_PRIMARY}
-              radius={[4, 4, 0, 0]}
-              isAnimationActive={true}
-              animationDuration={800}
-              animationEasing="ease-out"
-            />
-          </BarChart>
-        </ChartContainer>
+        {isLoading ? (
+          <div role="status">
+            <span className="sr-only">{t("loading")}</span>
+            <Skeleton className="h-[250px] w-full" />
+          </div>
+        ) : (
+          <ChartContainer config={chartConfig} className="h-[250px] w-full">
+            <BarChart data={weeks} margin={{ top: 10, right: 10, left: -10, bottom: 10 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                fontSize={11}
+                tick={(props) => <CustomXAxisTick {...props} weeks={weeks} />}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                tickMargin={4}
+                fontSize={10}
+                tickFormatter={(value: number) => {
+                  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`
+                  if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}k`
+                  return `$${value}`
+                }}
+              />
+              <ChartTooltip content={<ChartTooltipContent formatter={(value) => formatCurrency(Number(value))} />} />
+              <Bar
+                dataKey="previousMonth"
+                fill={CHART_SECONDARY}
+                radius={[4, 4, 0, 0]}
+                isAnimationActive={true}
+                animationDuration={800}
+                animationEasing="ease-out"
+              />
+              <Bar
+                dataKey="currentMonth"
+                fill={CHART_PRIMARY}
+                radius={[4, 4, 0, 0]}
+                isAnimationActive={true}
+                animationDuration={800}
+                animationEasing="ease-out"
+              />
+            </BarChart>
+          </ChartContainer>
+        )}
         <p className="mt-2 text-xs text-muted-foreground">
           {t("vs_previous_month_description")
             .replace("{{currentMonth}}", formatMonthName(currentMonthName))

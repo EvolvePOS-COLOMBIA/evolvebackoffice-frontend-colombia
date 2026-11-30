@@ -71,13 +71,13 @@ export function BusinessDashboardPage() {
   const [alertOpen, setAlertOpen] = useState(false)
   const [alertMessage, setAlertMessage] = useState("")
 
-  const { data: stats } = useDashboardStats(period)
-  const { data: departmentSales } = useDepartmentSales(period)
-  const { data: tenderReport } = useTenderReport(period)
-  const { data: salesByPeriod } = useSalesByPeriod(period)
-  const { data: activeOrders } = useActiveOrders()
-  const { data: yearOnYear } = useYearOnYear()
-  const { data: vsPreviousMonth } = useVsPreviousMonth()
+  const { data: stats, isLoading: statsLoading } = useDashboardStats(period)
+  const { data: departmentSales, isLoading: departmentLoading } = useDepartmentSales(period)
+  const { data: tenderReport, isLoading: tenderLoading } = useTenderReport(period)
+  const { data: salesByPeriod, isLoading: salesLoading } = useSalesByPeriod(period)
+  const { data: activeOrders, isLoading: ordersLoading } = useActiveOrders()
+  const { data: yearOnYear, isLoading: yoyLoading } = useYearOnYear()
+  const { data: vsPreviousMonth, isLoading: vsLoading } = useVsPreviousMonth()
 
   const showAlert = useCallback((message: string) => {
     setAlertMessage(message)
@@ -148,12 +148,13 @@ export function BusinessDashboardPage() {
 
           {/* Stats Grid */}
           <div className="space-y-6">
-            <StatsGrid stats={stats ?? defaultStats} />
+            <StatsGrid stats={stats ?? defaultStats} isLoading={statsLoading} />
             <SalesByPeriodChart
               data={salesByPeriodData.points}
               period={period}
               totalSales={salesByPeriodData.totalSales}
               totalTransactions={salesByPeriodData.totalTransactions}
+              isLoading={salesLoading}
               onPrint={handlePrint}
               onSave={handleSave}
             />
@@ -164,6 +165,7 @@ export function BusinessDashboardPage() {
             <DepartmentSalesChart
               data={departmentSales ?? []}
               dateRange={dateRange}
+              isLoading={departmentLoading}
               onPrint={handlePrint}
               onSave={handleSave}
             />
@@ -175,6 +177,7 @@ export function BusinessDashboardPage() {
               data={yearOnYear?.months ?? []}
               total2025={yearOnYear?.total2025 ?? 0}
               total2026={yearOnYear?.total2026 ?? 0}
+              isLoading={yoyLoading}
               onPrint={handlePrint}
               onSave={handleSave}
             />
@@ -188,7 +191,11 @@ export function BusinessDashboardPage() {
           {/* Active Orders: en escritorio absorbe la altura sobrante para que la columna termine
               alineada con la izquierda; la lista hace scroll dentro. */}
           <div className="relative lg:min-h-96 lg:flex-1">
-            <ActiveOrdersCard className="lg:absolute lg:inset-0" orders={activeOrders ?? []} />
+            <ActiveOrdersCard
+              className="lg:absolute lg:inset-0"
+              orders={activeOrders ?? []}
+              isLoading={ordersLoading}
+            />
           </div>
 
           {/* Tender Report */}
@@ -199,6 +206,7 @@ export function BusinessDashboardPage() {
                 color: TENDER_COLORS[i % TENDER_COLORS.length],
               }))}
               dateRange={dateRange}
+              isLoading={tenderLoading}
               onPrint={handlePrint}
               onSave={handleSave}
             />
@@ -212,6 +220,7 @@ export function BusinessDashboardPage() {
               previousMonthName={vsPreviousMonth?.previousMonthName ?? ""}
               previousMonthTotal={vsPreviousMonth?.previousMonthTotal ?? 0}
               currentMonthTotal={vsPreviousMonth?.currentMonthTotal ?? 0}
+              isLoading={vsLoading}
               onPrint={handlePrint}
               onSave={handleSave}
             />

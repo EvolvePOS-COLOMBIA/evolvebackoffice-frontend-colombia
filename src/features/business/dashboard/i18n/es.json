@@ -70,5 +70,6 @@
   "order_items": "ítems",
   "view_all": "Ver todas",
   "no_active_orders": "No hay órdenes activas.",
-  "order_progress": "Progreso"
+  "order_progress": "Progreso",
+  "loading": "Cargando datos"
 }

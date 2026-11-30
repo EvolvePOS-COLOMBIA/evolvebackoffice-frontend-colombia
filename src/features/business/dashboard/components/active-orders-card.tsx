@@ -4,6 +4,7 @@ import { ArrowRight, ChevronRight, ClipboardList, MapPin } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { EditOrderDialog } from "@/features/business/orders/components/edit-order-dialog"
 import { OrderDetailDialog } from "@/features/business/orders/components/order-detail-dialog"
 import { useLocaleFormat } from "@/hooks/use-locale-format"
@@ -15,6 +16,7 @@ import { toOrderListItem } from "../utils/active-order"
 
 interface ActiveOrdersCardProps {
   orders: DashboardActiveOrder[]
+  isLoading?: boolean
   className?: string
 }
 
@@ -141,7 +143,7 @@ function OrderRow({ order, index, onOpen }: OrderRowProps) {
   )
 }
 
-export function ActiveOrdersCard({ orders, className }: ActiveOrdersCardProps) {
+export function ActiveOrdersCard({ orders, isLoading, className }: ActiveOrdersCardProps) {
   const { t } = useTranslation("business-dashboard")
   const navigate = useNavigate()
   const [selected, setSelected] = useState<DashboardActiveOrder | null>(null)
@@ -157,7 +159,10 @@ export function ActiveOrdersCard({ orders, className }: ActiveOrdersCardProps) {
   }
 
   return (
-    <Card className={cn("flex flex-col transition-all duration-300 hover:shadow-md", className)}>
+    <Card
+      aria-busy={isLoading || undefined}
+      className={cn("flex flex-col transition-all duration-300 hover:shadow-md", className)}
+    >
       <CardHeader className="flex shrink-0 flex-row items-center justify-between pb-2">
         <div className="flex flex-col items-start justify-between">
           <CardTitle className="text-lg font-semibold">{t("active_orders")}</CardTitle>
@@ -173,15 +178,23 @@ export function ActiveOrdersCard({ orders, className }: ActiveOrdersCardProps) {
                   style={{ backgroundColor: CHART_PRIMARY }}
                 />
               </span>
-              <span className="text-muted-foreground">
-                {activeCount} {t("order_active")}
-              </span>
+              {isLoading ? (
+                <Skeleton className="h-3.5 w-14" />
+              ) : (
+                <span className="text-muted-foreground">
+                  {activeCount} {t("order_active")}
+                </span>
+              )}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CHART_SECONDARY }} />
-              <span className="text-muted-foreground">
-                {deliveredCount} {t("order_done")}
-              </span>
+              {isLoading ? (
+                <Skeleton className="h-3.5 w-14" />
+              ) : (
+                <span className="text-muted-foreground">
+                  {deliveredCount} {t("order_done")}
+                </span>
+              )}
             </span>
           </div>
         </div>
@@ -191,7 +204,14 @@ export function ActiveOrdersCard({ orders, className }: ActiveOrdersCardProps) {
         </Button>
       </CardHeader>
       <CardContent className="min-h-0 flex-1">
-        {orders.length === 0 ? (
+        {isLoading ? (
+          <div role="status" className="space-y-3">
+            <span className="sr-only">{t("loading")}</span>
+            {Array.from({ length: 4 }, (_, i) => (
+              <Skeleton key={i} className="h-24 w-full" />
+            ))}
+          </div>
+        ) : orders.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
             <ClipboardList aria-hidden className="size-8 opacity-50" />
             <p className="text-sm">{t("no_active_orders")}</p>

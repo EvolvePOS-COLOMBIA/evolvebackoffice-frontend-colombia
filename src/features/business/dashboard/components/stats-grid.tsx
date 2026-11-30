@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useCountUp } from "@/hooks/use-count-up"
 import { useLocaleFormat } from "@/hooks/use-locale-format"
 import { useTranslation } from "@/i18n/use-i18n"
@@ -8,6 +9,8 @@ import { CHART_PRIMARY, CHART_SECONDARY } from "../constants"
 
 interface StatsGridProps {
   stats: StatsData
+  /** Primera carga sin datos: muestra skeletons en lugar de ceros. */
+  isLoading?: boolean
 }
 
 type StatIcon = React.ComponentType<{ className?: string; style?: React.CSSProperties }>
@@ -25,9 +28,10 @@ interface StatCardProps {
   icon: StatIcon
   /** Filas secundarias bajo el valor principal (p. ej. "Sin impuestos" / "Impuestos"). */
   breakdown?: BreakdownRow[]
+  isLoading?: boolean
 }
 
-function StatCard({ label, value, accent, style = "currency", icon: Icon, breakdown }: StatCardProps) {
+function StatCard({ label, value, accent, style = "currency", icon: Icon, breakdown, isLoading }: StatCardProps) {
   const { locale, formatCurrency, formatNumber } = useLocaleFormat()
   const display = useCountUp(value, {
     locale,
@@ -36,7 +40,10 @@ function StatCard({ label, value, accent, style = "currency", icon: Icon, breakd
   })
 
   return (
-    <Card className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm transition-all duration-300 hover:border-border hover:bg-card hover:shadow-lg hover:shadow-black/10">
+    <Card
+      aria-busy={isLoading || undefined}
+      className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm transition-all duration-300 hover:border-border hover:bg-card hover:shadow-lg hover:shadow-black/10"
+    >
       {accent && (
         <div
           className="absolute inset-y-0 left-0 w-1 rounded-l-lg transition-all duration-300 group-hover:w-1.5"
@@ -53,13 +60,24 @@ function StatCard({ label, value, accent, style = "currency", icon: Icon, breakd
           </div>
           <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">{label}</p>
         </div>
-        <p className="text-lg font-bold tracking-tight text-foreground tabular-nums sm:text-xl">{display}</p>
+        {isLoading ? (
+          <Skeleton className="h-6 w-24 sm:h-7" />
+        ) : (
+          <p className="text-lg font-bold tracking-tight text-foreground tabular-nums sm:text-xl">{display}</p>
+        )}
 
         {breakdown && breakdown.length > 0 && (
           <div className="mt-2 space-y-1 border-t border-border/60 pt-2">
-            {breakdown.map((row) => (
-              <BreakdownLine key={row.label} label={row.label} value={row.value} />
-            ))}
+            {breakdown.map((row) =>
+              isLoading ? (
+                <div key={row.label} className="flex items-baseline justify-between gap-2 text-[11px]">
+                  <span className="truncate text-muted-foreground">{row.label}</span>
+                  <Skeleton className="h-3 w-14 rounded-sm" />
+                </div>
+              ) : (
+                <BreakdownLine key={row.label} label={row.label} value={row.value} />
+              )
+            )}
           </div>
         )}
       </CardContent>
@@ -78,18 +96,20 @@ function BreakdownLine({ label, value }: BreakdownRow) {
   )
 }
 
-export function StatsGrid({ stats }: StatsGridProps) {
+export function StatsGrid({ stats, isLoading }: StatsGridProps) {
   const { t } = useTranslation("business-dashboard")
 
   // Impuesto total recaudado en el periodo (POS + órdenes web + manuales).
   const totalTaxes = stats.taxes + stats.webOrderTax + stats.manualOrderTax
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" aria-busy={isLoading || undefined}>
+      {isLoading && <span className="sr-only">{t("loading")}</span>}
       {/* Orígenes de ventas: cada card muestra el total (con impuestos) y su
           desglose "sin impuestos / impuestos". POS + Web + Manuales = Total. */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
+          isLoading={isLoading}
           label={t("gross_sales")}
           value={stats.grossSales}
           accent={CHART_PRIMARY}
@@ -100,6 +120,7 @@ export function StatsGrid({ stats }: StatsGridProps) {
           ]}
         />
         <StatCard
+          isLoading={isLoading}
           label={t("web_sales")}
           value={stats.webOrderSales}
           accent={CHART_SECONDARY}
@@ -110,6 +131,7 @@ export function StatsGrid({ stats }: StatsGridProps) {
           ]}
         />
         <StatCard
+          isLoading={isLoading}
           label={t("manual_sales")}
           value={stats.manualOrderSales}
           accent={CHART_PRIMARY}
@@ -120,6 +142,7 @@ export function StatsGrid({ stats }: StatsGridProps) {
           ]}
         />
         <StatCard
+          isLoading={isLoading}
           label={t("sales_total")}
           value={stats.totalSales}
           accent={CHART_SECONDARY}
@@ -134,9 +157,23 @@ export function StatsGrid({ stats }: StatsGridProps) {
       {/* Métricas del periodo:6 cards que reparten exactas en2/3/6 columnas
           (sin huecos en ningún breakpoint). */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <StatCard label={t("customers")} value={stats.customers} style="number" accent={CHART_SECONDARY} icon={Users} />
-        <StatCard label={t("voided_amount")} value={stats.voidedAmount} accent={CHART_PRIMARY} icon={XCircle} />
         <StatCard
+          isLoading={isLoading}
+          label={t("customers")}
+          value={stats.customers}
+          style="number"
+          accent={CHART_SECONDARY}
+          icon={Users}
+        />
+        <StatCard
+          isLoading={isLoading}
+          label={t("voided_amount")}
+          value={stats.voidedAmount}
+          accent={CHART_PRIMARY}
+          icon={XCircle}
+        />
+        <StatCard
+          isLoading={isLoading}
           label={t("void_count")}
           value={stats.voidCount}
           style="number"
@@ -146,6 +183,7 @@ export function StatsGrid({ stats }: StatsGridProps) {
         {/* Trans. Canceladas: cantidad de ventas de caja canceladas en el
             periodo (antes se mostraba el monto con formato de moneda). */}
         <StatCard
+          isLoading={isLoading}
           label={t("cancel_trans")}
           value={stats.cancelTransCount}
           style="number"
@@ -153,6 +191,7 @@ export function StatsGrid({ stats }: StatsGridProps) {
           icon={Ban}
         />
         <StatCard
+          isLoading={isLoading}
           label={t("items_sold")}
           value={stats.itemsSold}
           style="number"
@@ -162,7 +201,13 @@ export function StatsGrid({ stats }: StatsGridProps) {
         {/* Domicilios cobrados: dinero recibido que NO se contabiliza como
             venta (regla contable — el informe de cierre sumará ventas +
             domicilios). */}
-        <StatCard label={t("shipping_collected")} value={stats.shippingCollected} accent={CHART_PRIMARY} icon={Truck} />
+        <StatCard
+          isLoading={isLoading}
+          label={t("shipping_collected")}
+          value={stats.shippingCollected}
+          accent={CHART_PRIMARY}
+          icon={Truck}
+        />
       </div>
     </div>
   )

@@ -41,14 +41,14 @@ interface VsPreviousMonthChartProps {
   onMonthChange?: (month: string) => void
 }
 
-function makeChartConfig(): ChartConfig {
+function makeChartConfig(labels: { previousMonth: string; currentMonth: string }): ChartConfig {
   return {
     previousMonth: {
-      label: "Previous Month",
+      label: labels.previousMonth,
       color: CHART_SECONDARY,
     },
     currentMonth: {
-      label: "Current Month",
+      label: labels.currentMonth,
       color: CHART_PRIMARY,
     },
   }
@@ -94,7 +94,10 @@ export function VsPreviousMonthChart({
   const { t } = useTranslation("business-dashboard")
   const { locale, formatCurrency } = useLocaleFormat()
   const [selectedMonth, setSelectedMonth] = useState(currentMonthName)
-  const chartConfig = useMemo(() => makeChartConfig(), [])
+  const chartConfig = useMemo(
+    () => makeChartConfig({ previousMonth: t("series_previous_month"), currentMonth: t("series_current_month") }),
+    [t]
+  )
 
   // Empty only when both months are 0, and only once the data has arrived (no flicker out of the skeleton).
   const isEmpty =

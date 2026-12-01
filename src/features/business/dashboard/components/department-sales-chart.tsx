@@ -29,10 +29,6 @@ interface DepartmentSalesChartProps {
   onSave?: () => void
 }
 
-const chartConfig = {
-  sales: { label: "Sales", color: CHART_PRIMARY },
-} satisfies ChartConfig
-
 /** Paleta cíclica por barra — la data real no trae color, lo asigna el chart. */
 const BAR_PALETTE = [
   CHART_PRIMARY,
@@ -45,6 +41,7 @@ const BAR_PALETTE = [
 
 export function DepartmentSalesChart({ data, dateRange, isLoading, onPrint, onSave }: DepartmentSalesChartProps) {
   const { t } = useTranslation("business-dashboard")
+  const chartConfig = { sales: { label: t("series_sales"), color: CHART_PRIMARY } } satisfies ChartConfig
   const { formatCurrency } = useLocaleFormat()
   // Empty is only decided once the data has arrived, so the loading skeleton never flickers into it.
   const isEmpty = !isLoading && isEmptySeries(data, ["sales"])

@@ -133,6 +133,8 @@
   "sort_oldest": "Oldest first",
   "clear_filters": "Clear filters",
   "expand_platform_filters": "Show more platform filters",
+  "platform_all": "All",
+  "platform_local": "Local",
   "collapse_platform_filters": "Collapse platform filters",
   "expand_order": "Expand order",
   "collapse_order": "Collapse order",

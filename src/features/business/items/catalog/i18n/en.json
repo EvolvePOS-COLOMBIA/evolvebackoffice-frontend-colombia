@@ -19,6 +19,7 @@
   "item_form_desc": "Complete the item information.",
   "back_to_catalog": "Back to catalog",
   "item_not_found": "Item not found",
+  "item_eyebrow": "Item",
   "item_not_found_desc": "The item you are looking for does not exist or was deleted.",
   "name": "Name",
   "name_placeholder": "e.g.: Whole wheat bread",

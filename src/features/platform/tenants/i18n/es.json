@@ -112,6 +112,8 @@
   "status_active": "Activo",
   "status_inactive": "Inactivo",
   "tenant_not_found": "No se pudo cargar el tenant",
+  "tenant_eyebrow": "Tenant",
+  "modules_eyebrow": "Módulos",
   "tenant_not_found_desc": "El tenant solicitado no existe o ocurrió un error al consultarlo.",
   "total_modules": "Total módulos",
   "enabled_modules": "Módulos activos",

@@ -202,7 +202,7 @@ export function ItemFormPage() {
   if (!isCreateMode && (itemError || (!itemLoading && !item))) {
     return (
       <ErrorState
-        eyebrow="Item"
+        eyebrow={t("item_eyebrow")}
         title={t("item_not_found")}
         description={t("item_not_found_desc")}
         action={<Button onClick={() => navigate("/business/items/catalog")}>{t("back_to_catalog")}</Button>}

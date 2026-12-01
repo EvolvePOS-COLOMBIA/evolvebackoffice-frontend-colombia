@@ -166,7 +166,7 @@ export function TenantDetailPage() {
           {t("back_to_tenants")}
         </Button>
         <ErrorState
-          eyebrow="Tenant"
+          eyebrow={t("tenant_eyebrow")}
           title={t("tenant_not_found")}
           description={t("tenant_not_found_desc")}
           action={
@@ -289,7 +289,7 @@ export function TenantDetailPage() {
           {modulesError ? (
             <ErrorState
               variant="inline"
-              eyebrow="Modules"
+              eyebrow={t("modules_eyebrow")}
               title={t("modules_load_error")}
               description={t("modules_load_error_desc")}
             />

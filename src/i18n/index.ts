@@ -1,6 +1,7 @@
 import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 
+import { readPersistedLocale } from "./persisted-locale"
 import commonEs from "./locales/es/common.json"
 import commonEn from "./locales/en/common.json"
 
@@ -132,7 +133,7 @@ const resources = {
 
 i18n.use(initReactI18next).init({
   resources,
-  lng: "es",
+  lng: readPersistedLocale(),
   fallbackLng: "es",
   ns: [
     "common",

@@ -20,6 +20,8 @@
   "save_failed": "The user could not be saved.",
   "email_placeholder": "carlos@tiendita.com",
   "document_type": "Document type",
+  "document_type_cc": "Citizenship ID",
+  "document_type_ce": "Foreigner ID",
   "document_number": "Document number",
   "document_number_placeholder": "e.g.: 1023456789",
   "role": "Role",

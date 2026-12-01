@@ -163,8 +163,8 @@ export function CustomerFormDialog({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="1">CC</SelectItem>
-                            <SelectItem value="2">CE</SelectItem>
+                            <SelectItem value="1">{t("document_type_cc")}</SelectItem>
+                            <SelectItem value="2">{t("document_type_ce")}</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />

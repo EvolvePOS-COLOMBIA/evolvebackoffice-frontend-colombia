@@ -587,7 +587,7 @@ export function OrdersPage() {
             options={[
               {
                 value: "all",
-                label: "Todas",
+                label: t("platform_all"),
                 icon: <ShoppingCart className="h-3.5 w-3.5" />,
                 badge: (
                   <Badge tone="neutral" className="ml-1 text-[10px]">
@@ -597,7 +597,7 @@ export function OrdersPage() {
               },
               {
                 value: "POSCO",
-                label: "Local",
+                label: t("platform_local"),
                 badge: (
                   <Badge tone="neutral" className="ml-1 text-[10px]">
                     {platformCounts.POSCO}

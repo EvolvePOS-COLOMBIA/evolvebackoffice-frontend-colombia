@@ -133,6 +133,8 @@
   "sort_oldest": "Más antiguas",
   "clear_filters": "Limpiar filtros",
   "expand_platform_filters": "Mostrar más filtros de plataforma",
+  "platform_all": "Todas",
+  "platform_local": "Local",
   "collapse_platform_filters": "Contraer filtros de plataforma",
   "expand_order": "Expandir orden",
   "collapse_order": "Contraer orden",

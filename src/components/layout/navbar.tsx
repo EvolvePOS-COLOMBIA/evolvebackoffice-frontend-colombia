@@ -40,7 +40,7 @@ export function Navbar({ isCollapsed, onToggleCollapse }: NavbarProps) {
           {/* Botón para pantallas móviles (Sheet) */}
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild>
-              <Button variant="outline" size="icon" className="mt-0.5 lg:hidden" aria-label="Open navigation menu">
+              <Button variant="outline" size="icon" className="mt-0.5 lg:hidden" aria-label={t("open_navigation_menu")}>
                 <Menu className="size-4" />
               </Button>
             </SheetTrigger>
@@ -59,7 +59,7 @@ export function Navbar({ isCollapsed, onToggleCollapse }: NavbarProps) {
             size="icon"
             className="mt-0.5 hidden bg-background/55 text-muted-foreground hover:text-foreground lg:flex"
             onClick={onToggleCollapse}
-            aria-label="Toggle Sidebar"
+            aria-label={t("toggle_sidebar")}
           >
             {isCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
           </Button>

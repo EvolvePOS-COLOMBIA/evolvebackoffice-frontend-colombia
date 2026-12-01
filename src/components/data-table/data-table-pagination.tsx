@@ -8,6 +8,8 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination"
 
+import { useTranslation } from "@/i18n/use-i18n"
+
 import { generatePageNumbers } from "./generate-page-numbers"
 import { computeReachedCount } from "./reached-count"
 
@@ -38,6 +40,7 @@ export function DataTablePagination({
   onPageChange,
   labels,
 }: DataTablePaginationProps) {
+  const { t } = useTranslation()
   const reached = computeReachedCount(currentPage, shownCount ?? 0, totalCount, totalPages)
 
   let summary: string
@@ -46,7 +49,7 @@ export function DataTablePagination({
   } else if (labels?.paginationTotal) {
     summary = labels.paginationTotal(totalCount)
   } else {
-    summary = `${totalCount} items total`
+    summary = t("items_total", { count: totalCount })
   }
 
   return (
@@ -55,7 +58,7 @@ export function DataTablePagination({
         {summary}
         {selectedCount != null && selectedCount > 0 && (
           <span className="ml-2 text-primary">
-            · {selectedCount} {labels?.selected ?? "selected"}
+            · {selectedCount} {labels?.selected ?? t("selected")}
           </span>
         )}
       </p>
@@ -64,7 +67,7 @@ export function DataTablePagination({
           <PaginationContent>
             <PaginationItem>
               <PaginationPrevious
-                text={labels?.previous ?? "Previous"}
+                text={labels?.previous}
                 onClick={() => onPageChange(Math.max(1, currentPage - 1))}
                 disabled={currentPage <= 1}
               />
@@ -84,7 +87,7 @@ export function DataTablePagination({
             )}
             <PaginationItem>
               <PaginationNext
-                text={labels?.next ?? "Next"}
+                text={labels?.next}
                 onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage >= totalPages}
               />

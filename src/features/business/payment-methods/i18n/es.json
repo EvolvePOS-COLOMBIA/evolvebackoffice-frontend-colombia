@@ -38,7 +38,7 @@
   "dian_code": "Código DIAN",
   "dian_code_placeholder": "Opcional — facturación electrónica",
   "defaults": "Defaults del país",
-  "restore_defaults": "Restaurar defaults",
+  "restore_defaults": "Restaurar valores por defecto",
   "restore_confirm": "Se agregarán los medios del país que falten (no se modifican ni borran los existentes). ¿Continuar?",
   "restored": "Se repusieron {{count}} medios de pago.",
   "search_methods": "Buscar por nombre o código...",

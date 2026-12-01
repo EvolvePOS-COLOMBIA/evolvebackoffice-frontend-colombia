@@ -22,7 +22,7 @@
   "department_sales": "Ventas por departamento",
   "year_on_year": "Año contra año",
   "year_on_year_description": "El gráfico compara el año actual (<span className=\"font-medium text-cyan-500\">2026</span>) con el anterior (<span className=\"font-medium text-purple-500\">2025</span>), mostrando el rendimiento total mes a mes a lo largo del año.",
-  "tender_report": "Reporte de tender",
+  "tender_report": "Reporte de formas de pago",
   "description": "Descripción",
   "quantity": "Cantidad",
   "sales": "Ventas",

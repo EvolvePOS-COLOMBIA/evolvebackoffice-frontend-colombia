@@ -20,6 +20,8 @@
   "save_failed": "No se pudo guardar el usuario.",
   "email_placeholder": "carlos@tiendita.com",
   "document_type": "Tipo de documento",
+  "document_type_cc": "Cédula de ciudadanía",
+  "document_type_ce": "Cédula de extranjería",
   "document_number": "Número de documento",
   "document_number_placeholder": "Ej: 1023456789",
   "role": "Rol",

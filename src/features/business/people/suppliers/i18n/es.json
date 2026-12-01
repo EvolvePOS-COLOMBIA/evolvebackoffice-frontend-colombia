@@ -22,6 +22,8 @@
   "last_name": "Apellidos",
   "last_name_placeholder": "Ej: Pérez Gómez",
   "document_type": "Tipo de documento",
+  "document_type_cc": "Cédula de ciudadanía",
+  "document_type_ce": "Cédula de extranjería",
   "document_number": "Número de documento",
   "document_number_placeholder": "Ej: 1023456789",
   "phone": "Teléfono",

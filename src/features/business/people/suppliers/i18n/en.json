@@ -22,6 +22,8 @@
   "last_name": "Last name",
   "last_name_placeholder": "e.g. Smith Doe",
   "document_type": "Document type",
+  "document_type_cc": "Citizenship ID",
+  "document_type_ce": "Foreigner ID",
   "document_number": "Document number",
   "document_number_placeholder": "e.g. 1023456789",
   "phone": "Phone",

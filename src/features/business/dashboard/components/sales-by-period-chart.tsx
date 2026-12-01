@@ -24,11 +24,6 @@ interface SalesByPeriodChartProps {
   onSave?: () => void
 }
 
-const chartConfig = {
-  sales: { label: "Sales", color: CHART_PRIMARY },
-  transactions: { label: "Transactions", color: CHART_SECONDARY },
-} satisfies ChartConfig
-
 /** Full localized day names by locale */
 const DAY_NAMES: Record<string, string[]> = {
   es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
@@ -91,6 +86,10 @@ export function SalesByPeriodChart({
   onSave,
 }: SalesByPeriodChartProps) {
   const { t } = useTranslation("business-dashboard")
+  const chartConfig = {
+    sales: { label: t("series_sales"), color: CHART_PRIMARY },
+    transactions: { label: t("series_transactions"), color: CHART_SECONDARY },
+  } satisfies ChartConfig
   const { formatCurrency, formatCurrencyCompact, locale: appLocale } = useLocaleFormat()
   const locale = appLocale.startsWith("es") ? "es" : "en"
 
